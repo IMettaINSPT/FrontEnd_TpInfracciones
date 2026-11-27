@@ -1,4 +1,3 @@
-// src/App.tsx
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import { Typography, Box } from '@mui/material';
@@ -10,6 +9,9 @@ import Login from './routes/Login';
 import HomeRedirect from './routes/HomeRedirect';
 import Panel from './routes/Panel';
 import Reporte from './routes/Reportes';
+import { InfraccionesList } from './routes/InfraccionesList';
+import { NuevaInfraccion } from './routes/NuevaInfraccion';
+import { InfraccionDetalle } from './routes/InfraccionDetalle';
 
 const Placeholder = ({ title }: { title: string }) => (
   <Box>
@@ -41,14 +43,16 @@ export default function App() {
                 <Route element={<RequirePermission permiso="deuda:consultar" />}>
                   <Route path="/reportes" element={<Reporte />} />
                 </Route>
+
                 {/* 4 y 5. Listado y Detalle de Infracciones */}
                 <Route element={<RequirePermission permiso="infraccion:ver" />}>
-                  <Route path="/infracciones" element={<Placeholder title="Listado de Infracciones" />} />
+                  <Route path="/infracciones" element={<InfraccionesList />} />
+                  <Route path="/infracciones/:id" element={<InfraccionDetalle />} />
                 </Route>
 
                 {/* 6. Labrar Acta */}
                 <Route element={<RequirePermission permiso="infraccion:crear" />}>
-                  <Route path="/infracciones/nueva" element={<Placeholder title="Labrar Nueva Infracción" />} />
+                  <Route path="/infracciones/nueva" element={<NuevaInfraccion />} />
                 </Route>
 
                 {/* 7 y 8. Pagos / Caja */}

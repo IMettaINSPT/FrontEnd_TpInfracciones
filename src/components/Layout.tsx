@@ -1,19 +1,6 @@
+import type { ReactNode } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import {
-  AppBar,
-  Box,
-  CssBaseline,
-  Drawer,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Toolbar,
-  Typography,
-  Button,
-  Divider,
-} from '@mui/material';
+import { AppBar,Box,CssBaseline,Drawer,List,ListItem,ListItemButton,ListItemIcon,ListItemText,Toolbar,Typography,Button,Divider} from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
@@ -30,14 +17,15 @@ const DRAWER_WIDTH = 240;
 interface NavItem {
   label: string;
   to: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   permiso: string;
+  end?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Panel de Control', to: '/panel', icon: <DashboardIcon />, permiso: 'panel:ver' },
   { label: 'Reportes', to: '/reportes', icon: <AssessmentIcon />, permiso: 'deuda:consultar' },
-  { label: 'Infracciones', to: '/infracciones', icon: <ReceiptLongIcon />, permiso: 'infraccion:ver' },
+  { label: 'Infracciones', to: '/infracciones', icon: <ReceiptLongIcon />, permiso: 'infraccion:ver', end: true },
   { label: 'Labrar Acta', to: '/infracciones/nueva', icon: <AddIcon />, permiso: 'infraccion:crear' },
   { label: 'Pagos / Caja', to: '/pagos', icon: <PaymentsIcon />, permiso: 'pago:ver' },
   { label: 'Titulares y Vehículos', to: '/titulares', icon: <PeopleIcon />, permiso: 'titular:ver' },
@@ -100,6 +88,7 @@ export default function Layout() {
               <ListItemButton
                 component={NavLink}
                 to={item.to}
+                end={item.end}
                 sx={{
                   '&.active': {
                     bgcolor: 'primary.main',

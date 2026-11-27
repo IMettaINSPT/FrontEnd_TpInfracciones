@@ -146,6 +146,14 @@ export interface ITitularVinculado {
   fechaBajaRegistro?: string;
 }
 
+// Subdocumento de titularidad ya populado (como lo devuelve GET /vehiculos/patente/:patente)
+export interface ITitularVinculadoDetalle  {
+  titular: ITitular;
+  porcentajeTitularidad: number;
+  fechaAltaRegistro: string;
+  fechaBajaRegistro?: string;
+}
+
 export interface IVehiculo {
   _id: string;
   patente: string;
@@ -157,9 +165,45 @@ export interface IVehiculo {
   updatedAt?: string;
 }
 
+export interface IVehiculoPorPatente extends IVehiculo {
+  titularesVigentes: ITitularVinculadoDetalle [];
+}
+
 // ==========================================
 // 4. Entidad Infracción
 // ==========================================
+export interface IVehiculoResumen {
+  _id: string;
+  patente: string;
+  marca: string;
+  modelo: string;
+}
+
+export interface IInspectorResumen {
+  _id: string;
+  nombre: string;
+  email: string;
+}
+
+// redefino el iinfraccion cambiando el tipo de vehiculo e inspector
+export type IInfraccionPopulada = Omit<IInfraccion, 'vehiculo' | 'inspector'> & {
+  vehiculo: IVehiculoResumen | null;
+  inspector: IInspectorResumen | null;
+};
+
+export interface ITipoFalta {
+  _id: string;
+  codigo: string;
+  descripcion: string;
+}
+
+export interface INuevaInfraccion {
+  vehiculo: string;
+  tipoFalta: string;
+  lugar: string;
+  fechaHora?: string;
+}
+
 export type InfraccionEstado =
   'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada';
 
