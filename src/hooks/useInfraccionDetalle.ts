@@ -1,13 +1,8 @@
 import { useState } from 'react';
-import axios from 'axios';
 import type { IInfraccionPopulada } from '../types';
 import { anularInfraccion,obtenerInfraccionPorId,registrarDescargoInfraccion} from '../services/infracciones';
 import { useFetch } from './useFetch';
-
-const extraerError = (err: unknown, fallback: string) =>
-  axios.isAxiosError(err) && err.response?.data?.error
-    ? err.response.data.error
-    : fallback;
+import { MensajeError } from '../utils/errorHandler';
 
 export function useInfraccionDetalle(id: string | undefined) {
   const { data: acta,loading,error,setError,recargar} = useFetch<IInfraccionPopulada | null>
@@ -29,7 +24,7 @@ export function useInfraccionDetalle(id: string | undefined) {
       await recargar();
       return true;
     } catch (err) {
-      setError(extraerError(err, 'Error al registrar el descargo.'));
+      setError(MensajeError(err, 'Error al registrar el descargo.'));
       return false;
     } finally {
       setProcesando(false);
@@ -46,13 +41,12 @@ export function useInfraccionDetalle(id: string | undefined) {
       await recargar();
       return true;
     } catch (err) {
-      setError(extraerError(err, 'Error al anular el acta.'));
+      setError(MensajeError(err, 'Error al anular el acta.'));
       return false;
     } finally {
       setProcesando(false);
     }
   };
-
   return {
     acta,loading,procesando,error,setError,mensajeExito,setMensajeExito,registrarDescargo,anular
   };

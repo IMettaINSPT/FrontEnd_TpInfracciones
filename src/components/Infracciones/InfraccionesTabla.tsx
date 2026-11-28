@@ -1,6 +1,9 @@
-import {Paper,Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Typography} from '@mui/material';
+import { memo } from 'react';
+import {IconButton,Paper,Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Tooltip,Typography} from '@mui/material';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import type { IInfraccionPopulada } from '../../types';
-import { formatearMoneda } from '../../utils/formatters';
+import { formatearFechaHora, formatearMoneda } from '../../utils/formatters';
+import { descargarBoletaDesdeDatosPdf } from '../../utils/exportarBoletaPdf';
 import { EstadoInfraccionChip } from './EstadoInfraccionChip';
 
 interface InfraccionesTablaProps {
@@ -8,7 +11,8 @@ interface InfraccionesTablaProps {
   onSeleccionarActa: (id: string) => void;
 }
 
-export function InfraccionesTabla({
+// Memoriza la tabla para evitar re-renders innecesarios cuando cambian filtros o controles del padre
+export const InfraccionesTabla = memo(function InfraccionesTabla({
   actas,
   onSeleccionarActa,
 }: InfraccionesTablaProps) {
@@ -26,15 +30,24 @@ export function InfraccionesTabla({
       <Table size="small">
         <TableHead>
           <TableRow sx={{ bgcolor: 'action.hover' }}>
-            <TableCell sx={{ fontWeight: 700 }}>N° Acta</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Patente / Vehículo</TableCell>
+            <TableCell sx={{ fontWeight: 700, minWidth: 210, whiteSpace: 'nowrap' }}>
+              N° Acta
+            </TableCell>
+            <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Patente
+            </TableCell>
             <TableCell sx={{ fontWeight: 700 }}>Falta Constatada</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Fecha y Hora</TableCell>
-            <TableCell align="right" sx={{ fontWeight: 700 }}>
+            <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Fecha y Hora
+            </TableCell>
+            <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
               Monto
             </TableCell>
             <TableCell align="center" sx={{ fontWeight: 700 }}>
               Estado
+            </TableCell>
+            <TableCell align="center" sx={{ fontWeight: 700 }}>
+              Boleta
             </TableCell>
           </TableRow>
         </TableHead>
@@ -49,28 +62,35 @@ export function InfraccionesTabla({
                 cursor: 'pointer',
                 userSelect: 'none',
                 '&:hover': { bgcolor: 'action.selected' },
-              }}
-            >
-              <TableCell sx={{ fontWeight: 600 }}>{acta.numeroActa}</TableCell>
-              <TableCell>
-                {acta.vehiculo ? (
-                  <>
-                    <strong>{acta.vehiculo.patente}</strong> —{' '}
-                    {acta.vehiculo.marca} {acta.vehiculo.modelo}
-                  </>
-                ) : (
-                  'Vehículo no disponible'
-                )}
+              }}            >
+              <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {acta.numeroActa}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {acta.vehiculo ? acta.vehiculo.patente : 'No disponible'}
               </TableCell>
               <TableCell>{acta.tipoFalta}</TableCell>
-              <TableCell>
-                {new Date(acta.fechaHora).toLocaleString('es-AR')}
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                {formatearFechaHora(acta.fechaHora)}
               </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 600 }}>
+              <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                 {formatearMoneda(acta.monto)}
               </TableCell>
               <TableCell align="center">
                 <EstadoInfraccionChip estado={acta.estado} />
+              </TableCell>
+              <TableCell align="center">
+                <Tooltip title="Descargar Boleta PDF">
+                  <IconButton
+                    size="small"
+                    color="primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      descargarBoletaDesdeDatosPdf(acta);
+                    }}                >
+                    <PictureAsPdfIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
               </TableCell>
             </TableRow>
           ))}
@@ -78,4 +98,4 @@ export function InfraccionesTabla({
       </Table>
     </TableContainer>
   );
-}
+});

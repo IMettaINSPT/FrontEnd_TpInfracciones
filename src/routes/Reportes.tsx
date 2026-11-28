@@ -5,7 +5,7 @@ import { ReporteDeudaTitular } from '../components/reportes/ReporteDeudaTitular'
 export default function Reportes() {
   return (
     <Box>
-      <Typography variant="h4" fontWeight="bold" gutterBottom>
+      <Typography variant="h4" sx={{ fontWeight: 700 }} gutterBottom>
         Reportes y Consultas
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>

@@ -12,16 +12,8 @@ interface ActaAccionDialogProps {
   onConfirmar: (motivo: string) => Promise<void>;
 }
 
-export function ActaAccionDialog({
-  open,
-  titulo,
-  etiquetaCampo,
-  textoBotonConfirmar,
-  colorBoton = 'primary',
-  loading,
-  onClose,
-  onConfirmar,
-}: ActaAccionDialogProps) {
+export function ActaAccionDialog({open,titulo,etiquetaCampo,textoBotonConfirmar,colorBoton = 'primary',loading,onClose,onConfirmar}
+  : ActaAccionDialogProps) {
   const [motivo, setMotivo] = useState('');
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {

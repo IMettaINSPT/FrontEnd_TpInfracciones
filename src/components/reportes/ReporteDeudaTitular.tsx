@@ -1,9 +1,10 @@
-import { useState, FormEvent } from 'react';
-import { Alert, Box, Button, MenuItem, Paper, TextField, Typography} from '@mui/material';
+import { useState, type SubmitEvent } from 'react';
+import {Alert,Box,Button,MenuItem, Paper,TextField,Typography} from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import api from '../../services/api';
 import type { IDeudaTitularResponse, ITitular } from '../../types';
-import { formatearMoneda } from '../../utils/formatters';
+import { FilaResumenMonto } from '../common/FilaResumenMonto';
+import { MensajeError } from '../../utils/errorHandler';
 
 export function ReporteDeudaTitular() {
   const [busqueda, setBusqueda] = useState('');
@@ -18,18 +19,18 @@ export function ReporteDeudaTitular() {
     setError('');
     setResultado(null);
     try {
-      const res = await api.get<IDeudaTitularResponse>(
+      const { data } = await api.get<IDeudaTitularResponse>(
         `/panel/deuda/titular/${encodeURIComponent(id)}`
       );
-      setResultado(res.data);
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'No se pudo consultar la deuda del titular');
-    } finally {
-      setLoading(false);
-    }
+      setResultado(data);
+    } catch (err: unknown) {
+  setError(MensajeError(err, 'Vehículo no encontrado con esa patente.'));
+} finally {
+  setLoading(false);
+}
   };
 
-  const handleBuscar = async (e: FormEvent) => {
+  const handleBuscar = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!busqueda.trim()) return;
 
@@ -40,31 +41,26 @@ export function ReporteDeudaTitular() {
     setTitularSeleccionadoId('');
 
     try {
-      const res = await api.get<ITitular[]>('/titulares', {
+      const { data } = await api.get<ITitular[]>('/titulares', {
         params: { busqueda: busqueda.trim() },
       });
 
-      if (res.data.length === 0) {
-        setError('No se encontraron titulares con ese DNI, CUIT o nombre');
+      if (data.length === 0) {
+        setError('No se encontraron titulares con ese DNI, CUIT o nombre.');
         setLoading(false);
         return;
       }
-
-      setTitulares(res.data);
-      const primero = res.data[0];
-      setTitularSeleccionadoId(primero._id);
-      await consultarDeuda(primero._id);
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Error al buscar el titular');
+      setTitulares(data);
+      setTitularSeleccionadoId(data[0]._id);
+      await consultarDeuda(data[0]._id);
+   } catch (err: unknown) {
+      setError(MensajeError(err, 'Error al buscar el titular.'));
+    } finally {
       setLoading(false);
     }
   };
 
-  const handleSeleccionarTitular = async (nuevoId: string) => {
-    setTitularSeleccionadoId(nuevoId);
-    await consultarDeuda(nuevoId);
-  };
-
+  const tieneDeuda = (resultado?.cantidadActasImpagas ?? 0) > 0;
   return (
     <Paper sx={{ p: 3, height: '100%' }}>
       <Typography variant="h6" gutterBottom>
@@ -82,7 +78,12 @@ export function ReporteDeudaTitular() {
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
-        <Button type="submit" variant="contained" startIcon={<SearchIcon />} disabled={loading}>
+        <Button
+          type="submit"
+          variant="contained"
+          startIcon={<SearchIcon />}
+          disabled={loading || !busqueda.trim()}
+        >
           {loading ? 'Buscando...' : 'Consultar'}
         </Button>
       </Box>
@@ -94,7 +95,10 @@ export function ReporteDeudaTitular() {
           fullWidth
           label="Seleccionar titular coincidente"
           value={titularSeleccionadoId}
-          onChange={(e) => handleSeleccionarTitular(e.target.value)}
+          onChange={(e) => {
+            setTitularSeleccionadoId(e.target.value);
+            consultarDeuda(e.target.value);
+          }}
           sx={{ mb: 2 }}
         >
           {titulares.map((t) => (
@@ -104,20 +108,25 @@ export function ReporteDeudaTitular() {
           ))}
         </TextField>
       )}
-
       {error && <Alert severity="warning">{error}</Alert>}
-
       {resultado && (
-        <Alert severity={resultado.cantidadActasImpagas > 0 ? 'error' : 'success'}>
-          <Typography variant="subtitle2">
-            Deuda consolidada: <strong>{formatearMoneda(resultado.deudaTotal)}</strong>
-          </Typography>
-          <Typography variant="body2">
-            Actas impagas: {resultado.cantidadActasImpagas}
-            {resultado.vehiculosAsociados !== undefined &&
-              ` · Vehículos activos: ${resultado.vehiculosAsociados}`}
-          </Typography>
-        </Alert>
+        <Box>
+          <Alert severity={tieneDeuda ? 'error' : 'success'} sx={{ mb: 2 }}>
+            <Typography variant="body2">
+              Actas impagas: <strong>{resultado.cantidadActasImpagas}</strong>
+              {resultado.vehiculosAsociados !== undefined &&
+                ` · Vehículos activos: ${resultado.vehiculosAsociados}`}
+            </Typography>
+          </Alert>
+          <Box sx={{ px: 0.5 }}>
+            <FilaResumenMonto
+              etiqueta="Deuda Consolidada Total"
+              monto={resultado.deudaTotal}
+              esTotal
+              colorMonto={tieneDeuda ? 'error.main' : 'success.main'}
+            />
+          </Box>
+        </Box>
       )}
     </Paper>
   );

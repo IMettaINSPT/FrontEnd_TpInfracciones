@@ -1,16 +1,7 @@
-import {
-  Chip,Paper,Table,TableBody,TableCell,TableHead,TableRow,Typography
-} from '@mui/material';
-import type { IEstadoMetrica } from '../../types';
+import {Paper,Table,TableBody,TableCell,TableHead,TableRow,Typography} from '@mui/material';
+import type { IEstadoMetrica, InfraccionEstado } from '../../types';
 import { formatearMoneda } from '../../utils/formatters';
-
-const ESTADO_COLOR: Record<string, 'success' | 'warning' | 'error' | 'info' | 'secondary' | 'default'> = {
-  pagada: 'success',
-  pendiente: 'warning',
-  notificada: 'info',
-  'en descargo': 'secondary',
-  anulada: 'error',
-};
+import { EstadoInfraccionChip } from '../Infracciones/EstadoInfraccionChip';
 
 interface PanelEstadosTablaProps {
   actasPorEstado: IEstadoMetrica[];
@@ -35,14 +26,10 @@ export function PanelEstadosTabla({ actasPorEstado }: PanelEstadosTablaProps) {
             actasPorEstado.map((row) => (
               <TableRow key={row._id}>
                 <TableCell>
-                  <Chip
-                    label={row._id.toUpperCase()}
-                    size="small"
-                    color={ESTADO_COLOR[row._id] || 'default'}
-                  />
+                  <EstadoInfraccionChip estado={row._id as InfraccionEstado} />
                 </TableCell>
                 <TableCell align="right">{row.cantidad}</TableCell>
-                <TableCell align="right">{formatearMoneda(row.totalMonto)}</TableCell>
+                <TableCell align="right">{formatearMoneda(row.montoAcumulado)}</TableCell>
               </TableRow>
             ))
           ) : (

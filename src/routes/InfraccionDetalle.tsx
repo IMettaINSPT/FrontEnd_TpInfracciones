@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, Container, Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import PrintIcon from '@mui/icons-material/Print';
 import { useAuth } from '../hooks/useAuth';
 import { useInfraccionDetalle } from '../hooks/useInfraccionDetalle';
 import { ActaDetalleCard } from '../components/Infracciones/ActaDetalleCard';
@@ -42,10 +41,7 @@ export function InfraccionDetalle() {
       <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 3 }}>
         <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/infracciones')}>
           Volver al Listado
-        </Button>
-        <Button variant="outlined" startIcon={<PrintIcon />} onClick={() => window.print()}>
-          Imprimir Acta
-        </Button>
+        </Button>       
       </Stack>
 
       {mensajeExito && (

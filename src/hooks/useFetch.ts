@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import axios from 'axios';
+import { MensajeError } from '../utils/errorHandler';
 
 export function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -13,11 +13,7 @@ export function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
       const resultado = await fetcher();
       setData(resultado);
     } catch (err: unknown) {
-      const msg =
-        axios.isAxiosError(err) && err.response?.data?.error
-          ? err.response.data.error
-          : 'Error al obtener los datos solicitados.';
-      setError(msg);
+      setError(MensajeError(err, 'Error al obtener los datos solicitados.'));
     } finally {
       setLoading(false);
     }

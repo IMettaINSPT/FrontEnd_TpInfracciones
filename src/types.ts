@@ -61,7 +61,7 @@ export interface AuthContextType {
 export interface IEstadoMetrica {
   _id: string; // 'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada'
   cantidad: number;
-  totalMonto: number;
+  montoAcumulado: number;
 }
 
 export interface ITopFalta {

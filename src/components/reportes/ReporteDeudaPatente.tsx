@@ -1,19 +1,18 @@
-import { useState, FormEvent } from 'react';
-import {  Alert, Box,  Button, Chip,  Paper,  Table,  TableBody,  TableCell,  TableHead,  TableRow,  TextField,  Typography
-} from '@mui/material';
+import { useState, type SubmitEvent } from 'react';
+import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import api from '../../services/api';
 import type { IDeudaPatenteResponse } from '../../types';
-import { formatearMoneda } from '../../utils/formatters';
+import { DeudaPatenteResultado } from './DeudaPatenteResultado';
+import  {MensajeError} from '../../utils/errorHandler'
 
-    //deudas por patente
 export function ReporteDeudaPatente() {
   const [patente, setPatente] = useState('');
   const [resultado, setResultado] = useState<IDeudaPatenteResponse | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleBuscar = async (e: FormEvent) => {
+  const handleBuscar = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!patente.trim()) return;
 
@@ -21,19 +20,17 @@ export function ReporteDeudaPatente() {
     setError('');
     setResultado(null);
 
-    // get al repo de deuda patente
     try {
-      const res = await api.get<IDeudaPatenteResponse>(
-        //patente encapsulado por usestate
-        `/panel/deuda/patente/${encodeURIComponent(patente.trim().toUpperCase())}`
+      const dominio = patente.trim().toUpperCase();
+      const { data } = await api.get<IDeudaPatenteResponse>(
+        `/panel/deuda/patente/${encodeURIComponent(dominio)}`
       );
-      // seteo resultado
-      setResultado(res.data);
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Vehículo no encontrado con esa patente');
-    } finally {
-      setLoading(false);
-    }
+      setResultado(data);
+  } catch (err: unknown) {
+  setError(MensajeError(err, 'Vehículo no encontrado con esa patente.'));
+} finally {
+  setLoading(false);
+}
   };
 
   return (
@@ -49,54 +46,22 @@ export function ReporteDeudaPatente() {
         <TextField
           size="small"
           fullWidth
-          label="Dominio (ej. AB123CD)"
+          label="Dominio (ej. AA123BB)"
           value={patente}
-          onChange={(e) => setPatente(e.target.value)}
+          onChange={(e) => setPatente(e.target.value.toUpperCase())}
         />
-        <Button type="submit" variant="contained" startIcon={<SearchIcon />} disabled={loading}>
+        <Button
+          type="submit"
+          variant="contained"
+          startIcon={<SearchIcon />}
+          disabled={loading || !patente.trim()}
+        >
           {loading ? 'Buscando...' : 'Consultar'}
         </Button>
       </Box>
 
       {error && <Alert severity="warning">{error}</Alert>}
-      
-// solo si hay un resultado
-      {resultado && (
-        <Box>
-          <Alert severity={resultado.cantidadActasImpagas > 0 ? 'error' : 'success'} sx={{ mb: 2 }}>
-            <Typography variant="subtitle2">
-              {resultado.vehiculo.patente} — {resultado.vehiculo.marca} {resultado.vehiculo.modelo}
-            </Typography>
-            <Typography variant="body2">
-              Deuda exigible: <strong>{formatearMoneda(resultado.deudaTotal)}</strong> (
-              {resultado.cantidadActasImpagas} actas impagas)
-            </Typography>
-          </Alert>
-
-          {resultado.actasDetalle && resultado.actasDetalle.length > 0 && (
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>N° Acta</TableCell>
-                  <TableCell>Estado</TableCell>
-                  <TableCell align="right">Monto</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {resultado.actasDetalle.map((acta) => (
-                  <TableRow key={acta.id}>
-                    <TableCell>{acta.numeroActa}</TableCell>
-                    <TableCell>
-                      <Chip label={acta.estado.toUpperCase()} size="small" color="warning" />
-                    </TableCell>
-                    <TableCell align="right">{formatearMoneda(acta.monto)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Box>
-      )}
+      {resultado && <DeudaPatenteResultado resultado={resultado} />}
     </Paper>
   );
 }

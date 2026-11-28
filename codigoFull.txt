@@ -1,0 +1,3230 @@
+﻿=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\App.tsx
+=========================================
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
+import { Typography, Box } from '@mui/material';
+import { theme } from './configs/theme';
+import { AuthProvider } from './hooks/useAuth';
+import { RequireAuth, RequirePermission } from './components/RequireAuth';
+import Layout from './components/Layout';
+import Login from './routes/Login';
+import HomeRedirect from './routes/HomeRedirect';
+import Panel from './routes/Panel';
+import Reporte from './routes/Reportes';
+import { InfraccionesList } from './routes/InfraccionesList';
+import { NuevaInfraccion } from './routes/NuevaInfraccion';
+import { InfraccionDetalle } from './routes/InfraccionDetalle';
+
+const Placeholder = ({ title }: { title: string }) => (
+  <Box>
+    <Typography variant="h4" gutterBottom>
+      {title}
+    </Typography>
+    <Typography color="text.secondary">Pantalla pendiente de implementar</Typography>
+  </Box>
+);
+
+export default function App() {
+  return (
+    <ThemeProvider theme={theme}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* PÃºblica */}
+            <Route path="/login" element={<Login />} />
+
+            {/* Privadas */}
+            <Route element={<RequireAuth />}>
+              <Route element={<Layout />}>
+                <Route path="/" element={<HomeRedirect />} />
+
+                {/* 1, 2 y 3. Panel de Control y consultas de deuda */}
+                <Route element={<RequirePermission permiso="panel:ver" />}>
+                  <Route path="/panel" element={<Panel />} />
+                </Route>
+                <Route element={<RequirePermission permiso="deuda:consultar" />}>
+                  <Route path="/reportes" element={<Reporte />} />
+                </Route>
+
+                {/* 4 y 5. Listado y Detalle de Infracciones */}
+                <Route element={<RequirePermission permiso="infraccion:ver" />}>
+                  <Route path="/infracciones" element={<InfraccionesList />} />
+                  <Route path="/infracciones/:id" element={<InfraccionDetalle />} />
+                </Route>
+
+                {/* 6. Labrar Acta */}
+                <Route element={<RequirePermission permiso="infraccion:crear" />}>
+                  <Route path="/infracciones/nueva" element={<NuevaInfraccion />} />
+                </Route>
+
+                {/* 7 y 8. Pagos / Caja */}
+                <Route element={<RequirePermission permiso="pago:ver" />}>
+                  <Route path="/pagos" element={<Placeholder title="Pagos / Caja" />} />
+                </Route>
+
+                {/* 9. PadrÃ³n de Titulares y VehÃ­culos */}
+                <Route element={<RequirePermission permiso="titular:ver" />}>
+                  <Route path="/titulares" element={<Placeholder title="Titulares y VehÃ­culos" />} />
+                </Route>
+
+                {/* 10 y 11. Usuarios y Perfiles */}
+                <Route element={<RequirePermission permiso="usuarios:gestionar" />}>
+                  <Route path="/usuarios" element={<Placeholder title="Usuarios" />} />
+                </Route>
+
+                <Route element={<RequirePermission permiso="perfiles:gestionar" />}>
+                  <Route path="/perfiles" element={<Placeholder title="Perfiles y Permisos" />} />
+                </Route>
+
+                {/* Sin acceso y 404 */}
+                <Route path="/sin-acceso" element={<Placeholder title="403 - Sin permisos" />} />
+                <Route path="*" element={<Placeholder title="404 - PÃ¡gina no encontrada" />} />
+              </Route>
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\main.tsx
+=========================================
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App.tsx';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\types.ts
+=========================================
+// ==========================================
+// 1. Permisos, Perfiles y AutenticaciÃ³n
+// ==========================================
+export interface IPermiso {
+  _id: string;
+  codigo: string;
+  nombre: string;
+  modulo: string;
+  descripcion?: string;
+}
+
+export interface IPerfil {
+  _id: string;
+  nombre: string;
+  descripcion?: string;
+  permisos: string[]; // Array de ObjectIds serializados
+  esSistema?: boolean;
+}
+
+export type PerfilCompleto = Omit<IPerfil, 'permisos'> & {
+  permisos: IPermiso[];
+};
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  nombre: string;
+  perfilId: string;
+  permisos: string[]; // Array de ObjectIds de Permiso
+}
+
+export interface LoginResponse {
+  token: string;
+  user: AuthUser;
+}
+
+export interface IUser {
+  _id: string;
+  email: string;
+  nombre: string;
+  perfilId: string | IPerfil;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Contrato de datos y funciones que expone el contexto de autenticaciÃ³n
+
+export interface AuthContextType {
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  catalogoPermisos: IPermiso[];
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+  hasPermission: (codigoPermiso: string) => boolean;
+  getPermisoNombre: (idOrCodigo: string) => string;
+}
+
+// ==========================================
+// Panel de Control y MÃ©tricas (GET /panel/metricas)
+// ==========================================
+export interface IEstadoMetrica {
+  _id: string; // 'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada'
+  cantidad: number;
+  totalMonto: number;
+}
+
+export interface ITopFalta {
+  _id: string; // tipoFalta
+  cantidad: number;
+  montoTotal: number;
+}
+
+export interface IZonaCritica {
+  _id: string; // lugar
+  cantidad: number;
+}
+
+export interface IPanelMetricasResponse {
+  actasPorEstado: IEstadoMetrica[];
+  recaudacion: {
+    totalRecaudado: number;
+    recaudadoTarjeta?: number;
+    recaudadoBilletera?: number;
+    cantidadTransacciones?: number;
+  };
+  estadisticas: {
+    topFaltas: ITopFalta[];
+    zonasCriticas: IZonaCritica[];
+  };
+}
+// ==========================================
+// Reportes y Consultas de Deuda
+// ==========================================
+export interface IDeudaActaDetalle {
+  id: string;
+  numeroActa: string;
+  monto: number;
+  estado: string;
+  fechaHora: string;
+}
+
+export interface IDeudaPatenteResponse {
+  vehiculo: {
+    _id: string;
+    patente: string;
+    marca: string;
+    modelo: string;
+    anio?: number;
+  };
+  deudaTotal: number;
+  cantidadActasImpagas: number;
+  actasDetalle?: IDeudaActaDetalle[];
+}
+
+export interface IDeudaTitularResponse {
+  titularId: string;
+  deudaTotal: number;
+  cantidadActasImpagas: number;
+  vehiculosAsociados?: number;
+  actas?: IDeudaActaDetalle[];
+}
+// ==========================================
+// 2. Entidad Titular
+// ==========================================
+export interface ITitular {
+  _id: string;
+  esPersonaJuridica: boolean;
+  cuit?: string;
+  nombre: string;
+  apellido?: string;
+  dni?: string;
+  domicilio: string;
+  email: string;
+  telefono?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// ==========================================
+// 3. Entidad VehÃ­culo
+// ==========================================
+export interface ITitularVinculado {
+  titular: string | ITitular;
+  porcentajeTitularidad: number;
+  fechaAltaRegistro: string;
+  fechaBajaRegistro?: string;
+}
+
+// Subdocumento de titularidad ya populado (como lo devuelve GET /vehiculos/patente/:patente)
+export interface ITitularVinculadoDetalle  {
+  titular: ITitular;
+  porcentajeTitularidad: number;
+  fechaAltaRegistro: string;
+  fechaBajaRegistro?: string;
+}
+
+export interface IVehiculo {
+  _id: string;
+  patente: string;
+  marca: string;
+  modelo: string;
+  anio: number;
+  titulares: ITitularVinculado[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface IVehiculoPorPatente extends IVehiculo {
+  titularesVigentes: ITitularVinculadoDetalle [];
+}
+
+// ==========================================
+// 4. Entidad InfracciÃ³n
+// ==========================================
+export interface IVehiculoResumen {
+  _id: string;
+  patente: string;
+  marca: string;
+  modelo: string;
+}
+
+export interface IInspectorResumen {
+  _id: string;
+  nombre: string;
+  email: string;
+}
+
+// redefino el iinfraccion cambiando el tipo de vehiculo e inspector
+export type IInfraccionPopulada = Omit<IInfraccion, 'vehiculo' | 'inspector'> & {
+  vehiculo: IVehiculoResumen | null;
+  inspector: IInspectorResumen | null;
+};
+
+export interface ITipoFalta {
+  _id: string;
+  codigo: string;
+  descripcion: string;
+}
+
+export interface INuevaInfraccion {
+  vehiculo: string;
+  tipoFalta: string;
+  lugar: string;
+  fechaHora?: string;
+}
+
+export type InfraccionEstado =
+  'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada';
+
+export interface IInfraccion {
+  _id: string;
+  numeroActa: string;
+  codigoBarras: string;
+  vehiculo: string | IVehiculo;
+  tipoFalta: string;
+  lugar: string;
+  fechaHora: string;
+  fechaPago?: string;
+  monto: number;
+  estado: InfraccionEstado;
+  inspector: string | IUser;
+  motivoDescargo?: string;
+  urlPago?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// ==========================================
+// 5. Entidad Pago
+// ==========================================
+export type TipoTarjeta = 'credito' | 'debito';
+export type EmisorTarjeta = 'visa' | 'mastercard' | 'amex' | 'cabal' | 'otro';
+export type PagoEstado = 'completado' | 'anulado';
+export type MedioPago = 'tarjeta' | 'billetera_virtual';
+export type ProveedorBilletera =
+  'mercadopago' | 'modo' | 'uala' | 'cuenta_dni' | 'otro';
+
+export interface IPagador {
+  nombreCompleto: string;
+  dniCuit: string;
+  telefono?: string;
+  email?: string;
+}
+
+export interface IDatosTarjeta {
+  tipoTarjeta: TipoTarjeta;
+  emisor: EmisorTarjeta;
+  nombreTitular: string;
+  ultimos4Digitos: string;
+  mesExpiracion: string;
+  anioExpiracion: string;
+  codigoAutorizacion?: string;
+}
+
+export interface IDatosBilletera {
+  proveedor: ProveedorBilletera;
+  idTransaccionExterna: string;
+  estadoTransaccion: string;
+  detalleEstado?: string;
+  tipoPago?: string;
+  montoNetoRecibido?: number;
+  comisionPasarela?: number;
+  fechaAprobacionExterna?: string;
+  emailPagadorPasarela?: string;
+}
+
+export interface IPago {
+  _id: string;
+  numeroComprobante: string;
+  infracciones: string[] | IInfraccion[];
+  montoTotalAbonado: number;
+  medioPago: MedioPago;
+  datosTarjeta?: IDatosTarjeta;
+  datosBilletera?: IDatosBilletera;
+  pagador: IPagador;
+  cajero: string | IUser;
+  fechaPago: string;
+  estado: PagoEstado;
+  motivoAnulacion?: string;
+  fechaAnulacion?: string;
+  anuladoPor?: string | IUser;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// ==========================================
+// 6. Auditoria y Panel
+// ==========================================
+export type EntidadAuditable =
+  | 'Usuario'
+  | 'User'
+  | 'Perfil'
+  | 'Permiso'
+  | 'Titular'
+  | 'Vehiculo'
+  | 'Infraccion'
+  | 'Pago';
+export type AccionAuditoria =
+  'CREACION' | 'MODIFICACION' | 'ELIMINACION' | 'CAMBIO_ESTADO';
+
+export interface IAuditLog {
+  _id: string;
+  entidad: EntidadAuditable;
+  entidadId: string;
+  accion: AccionAuditoria;
+  usuarioId: string | IUser;
+  datosAnteriores?: Record<string, unknown> | null;
+  datosNuevos?: Record<string, unknown> | null;
+  motivo?: string;
+  ip?: string;
+  createdAt: string;
+}
+
+export interface IDeudaResumen {
+  totalAdeudado: number;
+  cantidadActas: number;
+  infracciones: IInfraccion[];
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\assets\hero.png
+=========================================
+‰PNG
+
+   
+IHDR  W  i   Ÿ›÷  úPLTE   éèì~v†~v†pdu­¨±ÙÖÝæäëdZl—¢}uƒŽ‡•~v…½¹ÁâÝê†ÉÆÍ~v…†“w†\Í€x‡ÔÎÚ~w…º¶¾»¶ÀÈÆÌQº}v„~v†´°¸VÅ~v…‰•x‡ŽFæÜÖä…R»¿¡âTNZ…~ŒÑÂäg^p|u„OHU€x‡IYQ^•›¦¡«·å|v…Ë±è}v…Zµ|ï€x‡xC±Ÿ™¤€xˆ—aÔ°é\-gâªmë|ÄŠƒ‘f4›}u…BLEQœ—¢q5¼a½hài×HÇŸcâ§kêV(“XÒr!Ü¯oõ}.åm7°ŽMåOªž_æ£tÛ´}ñ–[Ôo3¸©‹ÇqéVÃY%©oãQžQ±s0ÒfáŒ…’E–@9FXÀJ‡h,Ã¤häpEŸ„H¿:	‡BšO²Š<å=
+‡œ_Ú‹5ò«rèŒOÈÂ†ùd\j~:Ég`mÃ‹õ8	ƒH½:	‡w‡4{ŒOÇ~F¶§mçŠPÂ>
+‘=
+Œ’TÏSÈ@„—[æ‰LÄ‡M¾‚I¸}v…QÌ4
+u¨mí±wñ™]Ðx>·{E±•YÎ“Wáw?±ˆKÜ˜[Õv@«;|q7µ gåœaå¤iÞ„BÛG—A–Nâ”UÓ0p}?Ô…JÂ~B½_×[(š˜_ß®tèv:»RÜ¡fë“YÉ¡eØd-¨j5¢DŽp<¥L“­rðŒIèŽTÃp9¬v1Úa-Ÿ½…ò^ì™ZÛS šU%K‰•Dì‘QæmäfÜL§eòC›?å bÞŒOÔ_ÔT­X"£ÃŒõ|>ÅcÑe4™’VÚk2°k5©J§ªoâ…Dâ„DÎDÆ”Ué…Nºtè:à]%®P£«kó¹}öv9Î„IÕF¡›Pî¶}ëL
+°,gG~‡JÉ_!¼¡[óg,ºÉ”÷±röŒMÌ¦cçp/Ï}+éh'Éu7Ã{ón1Ãi Ô°«µääæ¬0¡B   |tRNS ½p# ¥‘T°;Ã©ÃþÀ*`YJAþCßdþï¡¸ ¨S#·20À>Ÿ ˜|cŸAÊãß»‡ŒsþïŒ|uÉo^Y_]–„á´?ÞÙ¤?ÌÇ®œ„}dƒkecÛ¢8çÅÂ¬sãÜ×À¸á»ÞÀ¾åÝÐ¢ÀØøåÃ²}4  /:IDATxÚìÜ[®›0àa¸	!ŠDH‰À:m¬HTQ%”¾f_ÞknÝ›µ‡ Ä6þtV`EÿñŒg Ã0Ã0c±œS–Ù«óùr¾ØöŒ‘Âlõ¹äˆÉ6¸ßþ®u‚¬-ÓUvc'»”œÖnüÑ‚?­½ü –4ÁxøPSŽõÑƒ÷xÇ[–ñ Ç.i[ÐÍÚDXœÍöSÅÀƒ>Þ\äæd{ŸêÕƒ¾,¹mnÿE¼îàë
+“³ÝHŠÉ•WØ˜0xŸó…'{b­‰Ù÷ˆWã»XÚ`ü3Xë7î-21û·‰`'ÚÔ„ÁýÝª¥GÍ?"¿˜“ýíV²`
+“pMüB#¦²‰¨9ÙïÁJ“=Lé°5¥­(Z]˜˜(mW‹>Ù¬Ä`Óó¯KŽY’ÒjÏ±‰°Yæ“‚sáIÏ³O–³"X?ùðT.ãK+mIOa³¤˜=¥üCsØDøy)aà¬8îa.1[HÌÞJ`F¾‹…þ1K
+Zí`^^¥{Ì†)O0¿|ÛR}ÃÀ±[<Zð
+ÖQß‡š[‰×5¼Š¥i‘¤tt7p|iK@/a‚I¯vˆôºsýèJ`-†c´9Ù¬Áà
+äà×ºÄ,I1Ù€<6[,Ôï :þáõÁz/V~Ñ±K€t|•î ’†]=‘U©ûj{ú>Â"«|«fÑYqz™)³¢hµ@n–K‹¨„|ÆH–k—R£Þ?FXÔ+3#ŠV¹ƒõŽïª1ƒ(FXä¼[½Çÿ$ÿ‹0}ÕˆÒVæbxn•	Ö{±ÄÄïÝ@ÙïV1ÛÊ¹^G*iÑªr‘¤4ÉAm"få
+gÅ%xfoO¥zµ›Â>è@¦õ:RÐzºXWLŠ˜
+S&q7pˆMõúõ:gÅU*Zû±^¾Å|+i êµ‹åbsƒWÝ@•o¬]v[ö¢Ä0ÕãnÕ1ƒø@Ÿk¡ÝÀ!|—µ_B˜UVRÅºƒ|¢³†˜
+ÔçÆÚ%¯æë †—Vë`ýk½®;fZh“Š5K‘òÌÎÅÚ>{ïƒH=Âò/*tEÑªæ3Ëx{ÄgÅ¬œ³³yR‘ú­ýxOŽ	STþ™eŠ˜å“®×9v«{ÑÚõó]:,´ÉÅw§*m	cÕ²ƒõ^MQÚ†”.¨híçµ—pô÷Ã¥Xh“‹?r½.+T›
+œ‹¥E6¼¸•i¡M."fOƒÚT
+œK<ä]¢¨ãKëä1ûhÑZ›`ý??bÍ	z»µÌD@?1íÿ“=óÊ”W}ùQKèÁa<2Éú•½³Ùmˆ¢ðuâŸ8×ì8¨Xu©¡%²Å[Ä›D¼b3o0O2D@€ŽOœ´›.`Ó«éñ¹çÎÏAû‘¤°ïevMã«°R`TÖ­ÖÃp2Éj€ì]ÛXðxfuKz^«.8¿·&-c¹èT “Ž¨[®ðÕ‚4˜º6ÃžJSÿÕ¢ŽÓÁéQGV²¯5¯!u4a#ßkëÚ­×f¸J[WPG‚šõÚëb×&Ü,jêªº¡v|)ßéëÚ	A2U£¯Jv“‚ÃMe|•A—¾Šá©¯5uµóhE‡6_¿©šº’×E/bMCƒ”ö»%gd„çqÇxk°Xè¡¯«Š‰Œ-[u!,Œ[n‰È©ñYvõÃÝÆ,;cyõÓP@]éU§)›O¨ÂzÿjïœCÎÃ®óªc”.í¨Y¯3ÚaoYÖ‰;daLDÈzUñŸ§j®ë€ña8n¹{˜×F*Ú{‘ã“ôxJ;€ï–´ÿ:#.¼NþÅ˜{³_)Y×ì3òXÖ¾‹rŸ{ÃB›è ºÚô7“-³:™ý‘³?„××±ŠžßÉì/	àý‹ƒ­×}—wžkw
+†¹1íù,û±“Ìe·‡›l—=Öàö¯û$ó«÷\V9Oè1¸NÆJóçžóÞ5·¶~ rÍ@6bô8*Õµ!Ë®õr;cÚ#­±ÒÝ¿iÞ¹¤¡’Ù«ŒfoÜ*·Ò‘Ë[Òðå³CZüklmÓžðI÷ùÓ==ÎÇÏiíõg<»®Qx•¤g}ÑÖ•|V+5Þ5%ˆ¶Ç¶3ªc{7¬;³ÜñöZDÃeÈ©v‹÷©VXÈ]ˆÅUÈl2)bÁDDzÌûÁ‚'„T6ºx1˜Ì…k#eå¯‡Uåtß­O¦YD9Œ¶evÉ—ëÚ›Ò³	-+½Õ|·ª5ÉŠÐÀnöž^®älž`ÿQ¬‡´««n½þˆµ¸O˜\èEI•"¼ñx`Õ®×ƒŸ÷eD^Œ¿DÏ{Ìavßíú×‡KìªWabÀ.ì\½½a¶VR¡ÃÃo'çØ” á‹K’Ùt1÷±Œ{.ŠÛF·’)‹¯¬èb®„J~4­ öJT r¿çÂ>¬EèÀ,d±SÎÎJðŽKW(fÒ,ï5>kÿáRð»8
+Ûÿ²‘±©Ò@„d.÷ŸèBüëÃˆŸ0™íµ{žö¢V¾wS)Z×}ÆkŽÉ¬cY{/á÷ƒÒu vÅ]ÿ•[êôõíàwêñf’[› Æ+æÙX+$$3ÿ[¹e“÷¡En@2ëµQ·|PXUtK§c¸–ØÚŠ^Ú²X€Â‡âä¯×&³FµÊs½
+vy°]	«I ˜¾î0û2Å d­yBÂÞ0ï
+!¤\{Ýëò­©Í]Lmk[`«ïµãZnÇšÎ}4àŠnI[¹eÓºV9—
+11°xÄ*
+40aîÆ¤å¨«64àaUvuî›câM5Â
+®×û‡é–xk[žñ’¶Ëæ`!iàòÁ<ú}CQøÔò1íÍ“#Ó@<A”˜•r,q–¯uøÓÀÝ@à™¨DìRã›ðüZÛ™W®lLX£šÖÆþ|P3uÏ©µ5\6‡›ÖÅ`þdX(M‚x¶ÇëÒO	a4Öˆ°â>omæf)Îäx]Õ´Þ€Â
+6­x]qúŠ¯Ð©­÷òn6v«½ùnÌrL]±)Íñ2ûÒžËÙ0Ðœøs¾8Ô[™÷&’ákåM0ÏÅ_4AL‘‚ÃC¾¾¥—güMÝèÅZÛQPbiàÍOa=Ì¾ó‹Ñ–e3z~ì
+:‡O¹‚Ÿ2mî_ñAä©yBöü2káM+n›VÎÔ~ÕMŸC–èæþÌ|'ÃòøÙØÂø¬®¸ÌŠëÃò[[;ðÞ@u„°Þ£um2µ@™
+Ë=7ø¾ÛÂò$u5—Ç=6+yþÏÒÚ&=:Vq¤·,t$úq‚‡j€ÁùñÚtÒúÎ›þëÂ#„YV>ih`{åÒ{'ç’‡c­ó\¹ƒÉìÓ½ùilJTX‰¦Íy ü+’ `‚øT2›À{= iý+^×æ2[Àóð'ƒI NZc·hÔ´bûÞðºâôeäb9×¶ôb:%¶h#K¨wUU[³^w[½1õœ„§#gAz«L¯ë`pB­^KoŠÁÔwN5i,pxÈ×c:ƒS”om1õtÜâ$ã„QÆÜK£sI¿“w6½IDQ>å2|´ÎíÀ”¡Ó&¸€ lp â$U2:©A‹	±Ú)"ÂFMXËÊ­+ÿÿ…]»céO0Äw4jý`<Ì;-ò¬š’¶é»x8÷3ŒVÉ(½œpeú°¸…Ý
+dmà"ã\¨Á6ˆ!)˜6P/¤m`0ý«÷QAÞ^’Å·±ÂÂõ¾…Ï•_³÷<¯;ˆ9ìn`”­°|ëâçêmUôíuFtþTÙ•V9.ŒPw
+óçŠßÓäk_»4ˆœÐ•	U±w
+sÜwÙÓžæ›‘ËU[žèb»Ø6m±ÁÅåÎ‘YSÛAD~dÕš¼‚¿ÿyh­’[¦ùþ.ïYŸîR€ CZœ]9ø6 S•×IB~hšY8DÆš
+ën¾a“¤Œ¼S…-ÎJš[ö™õs….U-¹kSp¨™ÓŽdYr¾o=ê•ÿ¡ÆƒZ9©†I×þPÕ3FèÜ'Täe[ùñ³×ÌÉ àxßž+SÀ‘Uƒ_`šÝA—SZ&®ª¡ucG’6åMY–¤òÚzè\ÁÈ(€%£}ådÌÃ‰ùp±s}hYL¬¿£užQŠjº,•ãq#iÄãå²¼Uœ¯àJ×)üJ~8meÍõâ?ÅÚ³ZÍ€2ÍnADÖvmí/ö>àÐ,bÃU$¥ÞÔ¬Ít§Jj ¶ÂbÏðÓ¬y6[Ynÿ²Nª¢732URŸý'ò-³±pÓ¬#VGîÉª²ÀdõïbuIvÒ)A ÄÂþˆuÚº„Ÿ@ÍFŒÔI±Î”Át/Dr«>ÌÙŽ#VE[MFA ;	¢z—mƒ˜X®¼bX×(`q4~#¯ïþ.V7ÍšÍ³ŸëÍï‡V4u’ÁO”BÚ¦€§6œt²‚s
+_äëQ#sÂŽ¶IÅ?±ÆÓöœ¿-êh8	ÛÓd
+7jàÅöíaë’#Ö¹¡Ã3Ü îýåÐŠ×lÚiV.8m ò/Æ­,œAš¦õ¢@4ˆHŠÉ´¯TÌ1bš
+x~ÍöÆf…SŒö.×j¡¯Ú\š¦×\ÉáÛ|x Ü(ÄeSÓ'ÅA·ïU³a–"Wm ?Î…ošÝ,8‡V~ò-Ös‰Èu5ÆÑòCmâa.ÂÄª/Ðƒãýo®ü~ÍöŽp³^³êœ{ÆÑ“m ?Ñ«Ûý¶¿ÆüœX­ãû€´G •TR_ÉÎwOµ›m[Ç.‡VÍV‘£g©æÀo*ƒíý,œÍÞ˜µbÐI¢ ÁH¦ÀR¥  zuƒ£Aäñk¶3ab‡V'jjGž%ª—	b+Q„Ó ¶}ókx5†¾Ìr‚PVX´$¡;ò––ûùÝÜÖ¦d¨)Bê:‘ä[ÛýG€…%‡x×Š‡*u›Ñèu5‘P«)5•b_b×õˆ§ÖÝÞ/áû,×WQb=nT 8h¤¨èõ¯èº®hQ
+zuûüS?rÅ
+ølÖ`Y ‡º7‚Øl{ð©{g©ž,Ÿ||VÁ4ûÇEX.V®¿ý°/4ÙÒóA–zëÕ³§Âæ×Ë6º÷a9¹tøòY›còÏ~µmöo/ÊS	?ü¸_Âžð©?zþnéÄú»Þ³d1Éá_-uº‡Ë(Ö/ìÝ¿kSQðëäV‚ oxƒ>¡K! •:h
+Qj•ÖÔD$†â/Ä©8íæ!"—"¸¼¸ôdPi#c‘G#·-Þ—B‡ÒåñÚ¸ˆ“•Ö“¼§ƒÒóù¾\¾9çÞ6ùÕ€Õ¼;09|bÍæÏ2ò£š†Ù_2™LZ»v‰gÊgæº<º3z’‘Ÿ5ûxöÖ™?ÿ‡¶´´öçpz™¹-wW±FÎ_9PKkN¦šÙ(–žëå|d„Šu_q³1Ý“ì®‰ÕLÒlõûD3{+Äy=3flÄù½™õüäÞ‰»n˜#T¬=j¹h°{+£@ÅÚÛÀ©Ä» ÓuÃ8¨÷VAÉ%³þ\4òtXûvn4í/Ö5k §
+C7úy¿j=¤Xn	ç£½»ÕÌS¬[Ìža¸hÖ ] ¨C¹õ1†›2ÒŒ58WÆ+öøf„F¦gî1ÌØ‡#Á
+–
+´aowè
+;”¬9‰Ýb¿Ý:ÊH—ZSØw]muþ¥_zýŒ·nboYÊ5œs-ìƒkøíåÊxóögØe³B±fÐóê,Ñ¶JvÍµÝ¹ÀHpGæŒQ¬æA¾4rh®¯ß[Œ5P6¿á¹Ö—S´q–ŠD<,×k¥Wízú#ÄFÐóZ*¾vb4Ão¶@Á}ì± íÖ^.×§)Ø âå€ïcçu²ëVç§;ÍHŸÎ–
+P
+š«ïºuGtë©	Fú1X(o øø÷±\bÛÙ†ÍjÊ:ÆHOWÍr‡Kåùà¥±~]Ür‡Ú6(o»šŠÓ»l§’æ¦-µíy ö#,×–éK«Í•í¸‰	úüBŽD¾ùZH%(Ùa÷niUKO	O—jÖFö7`åà¯pÊXAsm¶<·8¿Ò|àv-1Mï2ûšÈ|Ú®„Ojðìšëœ	Oª¥ÏJpƒT•WÏq*ƒ=N¦3K])uWƒ²W¢k»	,×YókÕuß<—œ+­”ºX‹ÑÌõ«£V¦£´-ø—¾Ô@®>I£¹n4¶Ý¡öGíqOr^‘¢²ò"fÑš°ËxaIki[€¼Ë+JJY|šCûuÆ„juþ¥”bÍ×Vì5±]KYTßÙ;—X¢8Œ³agÕØtaá‘ØXˆ©XI!^‰•HDb#™NêV[Âp8s\3c8L‡cÎ Í¹ÓzÜi¨Öå¶£žCŠ ^ÇcÝx¬ÜëŸ4Ó.šI~ùòïÎÌ9?kÊÂ‡‰ÁcÀû‚®‡øéƒÂR0>g­¸
+éV³?/›†Ž¾ýA'^èb/œ1õæúV#–,2êø)Öº÷^çê3¼ã©îAç}G®GR×#Oï›;+c€<õŒ  .9XçüŸ—[´çô==à`¹¯êF`pGà­A¾çK§õ­•¢p¤x>oBË Ø )„$`˜tßÔÙC|‰fòúç3›©!T0°çá§…À0Bÿ`Ð³¶ã¸•8mšruóSlpg%p°°P¨½’§N>lÈÖÄéëëŠìt¿òCáz€¸WrÀ\|Æ@(Ÿouæz]|V~Z­î4Á„»‡nx˜!T`¨Ö×#Ã9C5ÍŽŠ-ñüÕœß†žñé!˜
+¤PàãP6^Jtâ:éˆ(òÖ jn©{ž½BDÀ>¶ýSqG®7†dæ>yÉµÓ=&<“;ßE0À.áºó01¸ò°Ç²Ö˜tÇíÖ
+	1ZTfÄM†=z¡áà2j,ÌîÌ]È)õ9‹‡\k;%vËß\­ÊÊ™Üæ·5"@ðÀ Òqhè!&¡Ùó&šèøêÆÊ”J•?:p{€¹^
+„‚ P„Hˆ4ºž€ù¼³76eHÙì”%±×7Œjwþí™¹ŒÆ0±‡ÃâNà\tN$½¶ó6‡¿A[†NÍC¸€]L\Ì4
+h÷`¿»ïgN.ž0dÈŽ›Ü¥¶K_üùjÎ¹ãlµ‘íyQtyAˆ1öÏ‘Û@GÁ^O¥Ÿ5³²“
+b:qíjˆQÌè‹[¦UÍgô68½dhd®á“cŒRóÓƒ£;{äÐzµ_c„!¬» ¬„@'ØÀä<ÿŒËµs­Å»EcgÜÇ€Ëy5€Æ\æ»É£¾¢8=;Ø—OÔØ¢!ð˜Á”i§ëåR±ØÔ·fgÈ¦ÒïCŒ†.Aàñ+ÍÊ‘
+Ü];×¤
+éÔ˜/ÝÙx#dˆbj»5W•4ßõiïí~K±úóÇß*—
+ïölô´.xñz$Rl6ý}0'[œ½GYÈBàÀwJÔä-î¿ önVßBöM¨®}Np)½©˜0—?`4‹Åò—°+6˜3×ˆ™]·o
+×[¥r±Ùnôð4 Tœî“ª
+­ÕO÷™K¼€€lÏ‡å¿´ùÀºTÄØ·×(ði€˜F¹h¼j›{ÌÆQÓ¹OÚÍb$}Ô›>hÉN¿ãL:Jµ"åbñJÂ;°¡¼:M}€Äëcv}.·lŽcý%°«¢ínË( ¶m#íqõÚØàäQhõ+æÔþT*—£w¯?ÔbƒsqÂø.yÛî” )•¹ñü§ïìJRÊUf«Ô€aLCÉ5sý„²bC¶2µÀ¶©o« ôÚ’­"õÜ^Ó²Žé?hËåÈÝ” |<×5øÖÃÇÍžºùr"%$bkL©Ôl³-°jÝ1Íã‡hRU‘«Ê ÀÕX=éwN}ÙèÀô &Ù°{¤IôÐ«FÝ2åS¤]*s÷™ g™A¶P3ròø­—ÄÝ	áX"u$-•›íl·ï(õÍ{{¹P5MeHI
+€À=°ôwÏÕÜ·j6wU	iRòšªîÑTé´oYw*p7Ør)ÒŠ
+B:‘¾‰g
+¦Iƒ	]§rÛv{!r¹&Ž´¾Å¬ÂiÆåLæ4÷ ÉFÓ4ÎÆFê´ù¿¿ƒÞ²·*ÐT@$õÑ$ÿªÑä©W<À¸{¾X,•¢Ï„”˜Ò»VÌ$
+Ø”©Såm‰Ä.×ÝüólÌ˜b±ì7¥Q¹Ó×GUUMÚª­JuµÕcÿìl½E5.ús6'ûä¤½ÇÞ#ì{«T,Ó<úü›ÁŽ¹›úNVÜ}õR~ÎäA0€›Öe¾<öâX‚—(ŠÇ„V«Ü,¶Q¯MEiï³©´ç µ%¨Ò¼¹|Ÿ¹ó´Þ’¤ÖhRJžS÷Ð{G­VÞöx‚Dï¦ÓiáH"!ˆâÁ™Åÿº_Üe^Jp¨ÇŽ‰/8Ùt*}7òÍÀÜK©˜‡’*U5Õ¶9ôw»a.G9ÔCjòÜIÉ–öœì½ó±­ø[ÒŠ´xI§9X1½[¸Ù½hñ?ÝÚNß}áUAà—„RÏÊeÎU•Íz]©ÄoïW%ÛÖh/MÆæÿí!æ_©;³‚8ŽóÂ›§—>ôÁ‘xñ "‘8#Dqß„!ñ “5#ÄXuO³¬së[·¦èZt©`©³ÈjK#îãÅoý‰£¾ívÚ·é7“Ï|¿Ýv{4ÛÃÌÕµÆ†LæúõÔòÛ4X°–…tK'ºÎÂw¶ûû\]‡í»ëÚœ#ø.¶nS¤#ø‰$¤¬K+R¥L¦T:²cÿZóð¶íœ9?AÀ/`vãÁ¬ùvÇ5`àÜNß)§S×ž<Ö´¢fY!jÙ˜ÔÌÈ]º¿O×ÿ³zNÅÛU½Žl›#xb`RKjàë¶©ôƒ4[fv›a<ß¶è'®þ"‡Ž4¸PŠw®
+÷?^ÖŠÉÈ'Ù”À0‚ƒÈ½ëÆý§Zö™yeÛT· ¼®ÛÞéT_¡9prËÒÓÇ3™ô»×ó`Öø]ê9d­³-»Ã¼WÝ_Þ;×­/?Ö’QhJ|Ÿ#X¹Ô×%gw÷÷Ÿ`»ßÉ‰ØR +þW‚tŒˆÕ
+²N®xð U:Vzí<7
+g1¸úÕnñólÖ0êµ×åÍ©»k¶?yü¸¨…a€Ç0b^-ŠÓWúüO™«UŸÁ™†Â6Ç¨ûkÇ[&Ô¯iH¯[Ò‡î~¾³óhÕ1 ¬¿[íç8çn>wª¯ËÐƒ}píä—Ë—“IÝ'ÛB(Š“E­JÙèþ¿ôfÛöé³óÅî7œƒ•\ç6ä+ >×‰U«iÚã'WAIP.?ØqoÈŸù±{—!;î9Õë¥t&“ºõðcj5_p¼ub„}‹èf„Qò|‡ÿEší2âÒ	ÿá©À³”X”c›:GuHå8²¢¤ãu÷¾}ÇŽevßø3W­ÞÛ_*¥?—6ºú­ AïEÇùcà¼x¥1¤P¢¸go‡±MŸ¹ºöyò!À‰ƒ‡j¶‡ðÓ®ÿãÝÕB­øøñ¥Sû”¯Þ3øOÞ÷´ýbçèær¦\Þ½íêX°5+$†<!ÔÂ@%dù4*$ƒ§š¼´mÛ}ÌjÆÄò5*l‡WT‡aë„à0L/ŸY¹%Ê¼9¼ÅŸU»!×>?Ø•Ù»ÿb¡„h„€­ñ)<,b¡–ô©wwuæ…A›ß¤m¢EèÃþD0d[:ç\-Å˜ú˜0¡O¶ïM=X2¹ÅŸ×ø%/Ê¥MG¡E A)ù8®â²Ï'èGâ²±•(jÀ}wY‡fu¶ïìWÇ]W„	?<i|RBp„D`ëHbìûµd¢ðñ¥q;5¡[‹¿¡n=JŸÓ¶_½\,|	ÁpP‹†ñ aJ=Biâ["¢¡"7VwhFtì7ûÀ½Oõ8yhW XK¦0çÀV_§z¼f	¤¬ÂÇ‡·ºXÿ’Úu(-_{õq1YLø¾e!ì¡
+`€º”5èzKŸHåÞ]×t—zwš;ûîk£ºKÚªQíöõ„b±(C‚ëu ë#lY?0 ÝÀ¿©‹èÁ’‰P…à©h%>¢²ÒO’žVô|"¤%¹¸»¼©2Wë³¤î=¨fßH¦‚08c\ò„bœ)Á„C” Ê‰Z¡÷¤[ã‡À‚…D@,ß£¡gI*Å’z¡¤+©%Hhy\2.lÖ<—zwy`ýÚµÎÎªsŒñŠF¼û[ÎHQ·Uœ	¡B(ÀXç~˜,‚Äú×Õn*$­dE’„¡"PŒÂ PÉ ù%ˆ°¢ŠÙÂU¹üÒ&A×ƒË;Ló­±Ù<÷µÎýD ÷lo0›Ál[q°h€"¿6cZ‹£vbc-	Îr†#,)õU©È aKS¡D.ÌîÝõþ}iÛvìô]÷ªUgmvÇge…)¯ÁÛJ]€ã‚ÕaTy„£ùàê?ÓäY‰"Ø“EO!ÏÃJ\)8=ÊÐ“Â÷å_øç?¯ë;¥|ûžsÓ„Òõ7Ë’y òéÚKÅêuðÔv+Å(œåàÖeÿTfê2BI…= ¦…/•tYNÜù¼ëèÕï_þqÌÄ~gß6ÏUÏ™Ù·æf³ºOpÕ Þ“Û{$cLåçŠ»B—*r4¸úÕy´¬
+bÈb’¨Šô(‚o®æ|#ï2—‰{uâŸïÔ}ètÙy~îÜóçkŸ™×s¥Ü«à“w¾a‹\<?æÂW$çMkÑê<Û£žì)¥âI¥„×¸x$h°§®›Ë	‘«³<uãÕ«Ùÿââ˜6c§ß¹³³¼Û¨Þ»išWž™ÛÏ½oð\(yø}ƒå… t¹.—@-7ÜlõŸï1%¸.] AðÔcÞÓÆåoÅêOås7Ø±n.Ÿ?ï÷÷ÿ9¦Ë¨òÉ«;w®|ÿüÜÍª™½òÖØ~îÂS!>5*ßVnl¸‚ß€y*!˜È-œùïðzówyˆÃxœ\''qAº¼‚XÔEAÿ§Ny§6Dh”–bÕ£U¸¾Ü+ÍÅÞ]…†(¹Mðz×
+-Ä4–¾Vêâ7Nêl¥ï#ã“'Ÿ'îû;f>`ýž®šhièÞÇØp[ƒaFDÄPÄÿóóñgÞÕ+ïÎ¼á8ÎÄg÷\ç†Š«vçeJ‹ò}È*!7fÖKG/ø[[½j¯jøÀM(¿ª5BbÁYAF\„3<™ûãu0ÓúÈ«{¯ò|…Ö2g®Ù)š5©ßgµGË†°×’¤¼um=Àú§®\.ôªU_ÿ
+­ŒØqÏOê
+Gi^$"š.ââÆÿùšÝsìb§Ññ¼
+øº™ÚêŒfCwäšEë~Y/´ÿdó+ ø¡Y°þÙ-©µV±2‰¿Ù¾– URÆLÆ
+(ÇˆGàkånìË¬\‡/¾Oç]0vü|n:Nß1‡®ë¼îç‚ixð¯o/ƒ‡_&r½Àú'®èØXjÆÛŽµ®*B8sÀJ„\Pf¯­ú@òñ‹g^Ö¿¯•4°µíI¿ï8fÑ6Æ“‘eˆdG.óE	É®XÿÆ¬bJIdÏ†¼.4K"E‚#Æ1ŽEr‹"
+œ-¬³GNœã¸;{ã¥ªÍóØ:2]w˜¯™›*bqÂwƒ«‚åÖ¬jã²¯E$[ìÄ2Vü„pRŠ  [Ûœ>€{´ù=Šn¬jk»÷TÖ
+¼4Ýíô–w§hNÀØÄÕ5³¦r¡âñºQàüjf7hãroÉ„\|ŠU"¥bS!B„Ã6jñ6¾Å) SŠ-Î¯eWrìèp¶Õ´0N>ÛOGónZ[ã` ð:s§æÝ7“¦DdIÔf'IÄƒõoÈ¥’K;‘J+É0âA³YMSkÑ¥!,xˆ¿ãŠV€Ù‡Ú'q€p=±?=›Ì=¯Û­<9_imÍ¦3ç=Ej‡%ÛùïÙs™Ý££g$øú9Q
++à6GÀTTâ”?|Åy«4°R³-4°š<Ê]ú§?
+öŸÎ¾¢ã@°¥½ã:n·‰›ý×éÈ3Ý„Bm‘ÊüìFfwiãzê+S‹À² £%Ô~HÛ<|UBaû‹¢a
+$hZ‚ÿKÌ^ÊµÂ 9 Õ”É[oèŒÁVo¼=ù
+
+§Óéd>é'‘Ÿ¨
+Ì]ì:ýäæÜ]Ã0î¤“Ž‚³èè~@ÒEAPáxCguvÊXè!iÖ¤ùÚ/`i>[£âÇG5ôBi‡€’lŽ(­%gµÖáàä'¼;Ø>ÿAžü¾'—÷½üêÍ§·ï‡ï^v›$½í»(ª¢Û¼|¾†áÐ
+Ÿ£°v2³ç¹z Ó¬Y†åÙÍðéÓjõ3ImíÅ[ƒ9Äµ ¾:ó“êÛ³ÿw·úžöŸy÷þÝöpØ5à²	o#QŸ§„€³¡‡ŠaD–å†×íþ“Îµ÷ ZÓÈ³F‹ãn?ë¶z÷ÀÙè
+¾6ðõ£3¹Ó$ÛëËÖoß ¾ß~Z ø6Ï†)A:¡>bÁ\)6Ž"#uw:5º™¿}´Ýy<c[ÚÈ%†âaLëÞ›xRø’W§•æµàŒgñ¸ßøX²™eë·˜…À6Cß&MÆÆHõ}ÅöQ¤#Lí&Vr8çµ†°œ§Ú\ÿ»5—2Œ­•`'g`%6Q¬i5ž4À×^ïá|>L>fñ¬Ðž¼@—¥[}W-dúQÊˆ*òuùCj9=b“…Á™ž‡
+àáææ¦g¯Ÿÿcì^Ëè‰[‚aà‘%	²‘©X^6pÒ¸ö'[ƒø
+x[í´-¿EØ&¢—
+ Dåå©è‹fÄG·”+Ø˜B`ŸõyÑ¹ƒ»þ¬[­SÓz4r…ÒýQ”à„WZÚ3g§õ5Ì°à«Çø…e5túfA<ÝÐ)DVRuNÊ™ºN+¦›TìE”LK‚0‹AsÝ#¿Ù]Ç×$–cSx´K£ ‰8ŽåQ„ï÷Çƒ¸j|ÁÀd<ž=ûxdÇêèØºÈKºHxúQ¿XÁüFH‘‘(fä>´×
+ÜSöýîÜ…jŠX£z °âcS³&Ê´ÍÂVœö×´e¯€sKØX ý©*q:Ö%N"”—²ZqC”óE.W–97ÐÚ÷ã±p{Q©È•ßÚ=}ðð‰¼þ$k&$µµ@{¦Ü7²ÈÕ´ÙdÐK•¶9øzeUðfP*³ºOUÄ0”e9žÏŠy¶ò€]˜·\ˆ™p¿­ÝqµJyÁÑµ£{uøòÄŽÓo=(²•Š{£¸õ œíÕ|Ž•“v»Uˆ®³VÊÂõÕs5Õ±Œ”§º$eU¢>ÏË¢,Ÿo˜9ù®,ær7'x\¯wÌ ,ñêÚU8Á~¾3lMÍÞÊgŸ—Ÿ<Éæ^È0ÅÞ©²YdUîy¹¨µùÍ8þÒ^Á×«…€Ïìœ»Ê×0Æ¼ £8ª(NŠ‹ â¨ƒ88H† $„6$J
+5K¡&ÈGÉ \>¬ƒ‡.]þ.".Àº© ˆ<>th×‡ðëóæMÞ½¼µe„$÷@†¡AÂ²l)šœ½{§.loã[CCN)VGï8²oÏ"ÀÁÃ{sµ…¸¢,[Û¸§Â=½µZ…6Ø-ƒºQ¿~²ýhÍYÛër½þ×ººj÷^Á–†mUF6•1PJ%ÐÕO‹íþÁƒ¡nžéÀ
+2Zÿa'ú	;÷ï?täÜá@9”UžÙ[Cû!¹·£%ç¶‹'›‹W×~§#¸?C»/-•€Ó\l£
+mB©º/7¯7·îÜ	CMßF­¡†À*¤©Öô{¹pðÂÁƒ9¹÷Œ×išdù‚–<ÙNûõþz]bK±žáÆ[wŸ<yùp5öÚ¯?ËøÓµÂÀ(ÄÁ"™c:¦i|£©pñz³yÐ×wg"	9gˆ}ad BÈÉ##Œº	”`†“…hÉê´«ïÜ¹Û÷!ÅbÔÄww7÷_½OYânà7•¶®Mf[I0Ùé‰¤Ñwo=Ø¾»]Þòóu|ëR¤À«J  4F½aBªvKq"`å81 ¥‚†Šl}NÖc\ö5VÄOZO!àÛOÖÝ×³CÑúµ˜%rp’iI¬·av	¯cy^nÖå6âq¤É­!4ÜVhc!«¥¬$”@6(t“)¤Øj$]}¬Çžeö:Ç›WÏ®üÙê³Î^ÖùmÐ9kj§9¹±,ûþÁëbÆ>h7y›‰um†HòV¢F!`Ë(
+¥JZ€Pµ²áË@rJV¦Øáö·“ÏÌxóêo*Z¿³DÛ<Í>ÅÃXß-6›×e*ºç:h˜sTPœ'è jD@T„Bô‚ˆE=OSôÁ÷uý8'/užBýàïM¬_Ð®Ã. ½öIÏÇwß®³¤
+Ÿð—LÑRŠÀ…ƒpiB@³%aÜ‹ÛÊ#,'€sÏMaž¢MÝ\ö¸œg=ÍpRcþ+v¿mrLZtôãÒó¢.6Û:ì±·Ië´g\Ê0 åáoþ&0Æ›r.©¢yÜ­ï·ÕèµM£î
+¼²`ŽogÝÕ¬ëÔUçnšÇMWnV_Ë~´=ÖÝ4ŽÄ†­7î@Ëq œ;Æ…U‚Ò…sËß@˜¬M:tåZàÎN!}~Ç¿­óWµŽÚ]÷õë¢èjïKï“¶š®ÍšnJ“mT8 $çrB‚V
+ð-‚ÃàÓ4-sW–uYtØE­ÿñm–ï‡Áõ.Gp½ýz-¸Š²Ãx^mÊ4((…€–Y64¼… + \9+‘0
+@ÄBU#4Ñ1y×”uëŽ‹éâÿõ~&Ï{Sz¼ÙÞý
+ØF§‰¬Ž1aeC”¬$"@ÑVCc ,oØ`«"œAE½ž£ŸS×}ïÿ5m–q×v.W¬|Å8y<N)ø‘5p©`¬Æ0·~BÚ*ƒÞÐ¥¡¡HˆJ˜%-Ø<Û®Xó þ'³Õœ-ž­mèÅë¹sÝ<Ù†F•!  ÏŠ‘VÐ@Ò²¥e ‚8˜-r[Pô†è”S½ïû¿¬Íò#`PwŸ¸Æ}ŸbÒÁ‹PÜHEiËmK ¯lc„ 1Øˆ ’@ §)G?y_ü…m–àìÕ6wÇ¢Cšâú¼'¬¼É‰j’í{²:ÀØG %¤ÊtˆšuL™¤pú_ÏVŸÓÁkÅëò.è´Øian0VÁÅÅ­Š,À9eµ°†È[F€P<Óe‹ÂfžÞÊYÿ+»ß¢cÛ%®kŸ–˜Ç`‘l$@ˆÂÕÃ, ‚è†"H5Goihcz»ýÞµhýZÌv¸¾“b“
+ª%1V©²ÆÂJ:8°IH¥sŒ"bZhƒýÖ¯˜=k7½51RÜ›–CÐmÉm 7 (Š„Zv°Š/ñ?XßµoÆ¨
+1=Œq“2ur nBªÝ*uØ2Û©X˜Ñ "(,3Án!¤ØÊ‡H½—ð²G°qcð¼RåGýÿ<kûÍ‡ÏÕÉ
+˜É äÔ"œ$Po	
+=ƒc‚!ó1B×ÖÃzö7{XÖÈÛ, y!PA%C„è‘†	sÞå©ªz	û9¥ˆÁi1ùmv«/˜¾tcL,¨±Ì ùý¹,²yìj…‰
+óä9¸%žÆIe:ëŸn¿%x“¼¼íz,ÀQ5)P·ðÔñkÛÔM½ŠÍ¾iû¾Ã1;’ß®ÛnwÍCÕô^ùçlt½*7Ù    IEND®B`‚
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\assets\react.svg
+=========================================
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--logos" width="35.93" height="32" preserveAspectRatio="xMidYMid meet" viewBox="0 0 256 228"><path fill="#00D8FF" d="M210.483 73.824a171.49 171.49 0 0 0-8.24-2.597c.465-1.9.893-3.777 1.273-5.621c6.238-30.281 2.16-54.676-11.769-62.708c-13.355-7.7-35.196.329-57.254 19.526a171.23 171.23 0 0 0-6.375 5.848a155.866 155.866 0 0 0-4.241-3.917C100.759 3.829 77.587-4.822 63.673 3.233C50.33 10.957 46.379 33.89 51.995 62.588a170.974 170.974 0 0 0 1.892 8.48c-3.28.932-6.445 1.924-9.474 2.98C17.309 83.498 0 98.307 0 113.668c0 15.865 18.582 31.778 46.812 41.427a145.52 145.52 0 0 0 6.921 2.165a167.467 167.467 0 0 0-2.01 9.138c-5.354 28.2-1.173 50.591 12.134 58.266c13.744 7.926 36.812-.22 59.273-19.855a145.567 145.567 0 0 0 5.342-4.923a168.064 168.064 0 0 0 6.92 6.314c21.758 18.722 43.246 26.282 56.54 18.586c13.731-7.949 18.194-32.003 12.4-61.268a145.016 145.016 0 0 0-1.535-6.842c1.62-.48 3.21-.974 4.76-1.488c29.348-9.723 48.443-25.443 48.443-41.52c0-15.417-17.868-30.326-45.517-39.844Zm-6.365 70.984c-1.4.463-2.836.91-4.3 1.345c-3.24-10.257-7.612-21.163-12.963-32.432c5.106-11 9.31-21.767 12.459-31.957c2.619.758 5.16 1.557 7.61 2.4c23.69 8.156 38.14 20.213 38.14 29.504c0 9.896-15.606 22.743-40.946 31.14Zm-10.514 20.834c2.562 12.94 2.927 24.64 1.23 33.787c-1.524 8.219-4.59 13.698-8.382 15.893c-8.067 4.67-25.32-1.4-43.927-17.412a156.726 156.726 0 0 1-6.437-5.87c7.214-7.889 14.423-17.06 21.459-27.246c12.376-1.098 24.068-2.894 34.671-5.345a134.17 134.17 0 0 1 1.386 6.193ZM87.276 214.515c-7.882 2.783-14.16 2.863-17.955.675c-8.075-4.657-11.432-22.636-6.853-46.752a156.923 156.923 0 0 1 1.869-8.499c10.486 2.32 22.093 3.988 34.498 4.994c7.084 9.967 14.501 19.128 21.976 27.15a134.668 134.668 0 0 1-4.877 4.492c-9.933 8.682-19.886 14.842-28.658 17.94ZM50.35 144.747c-12.483-4.267-22.792-9.812-29.858-15.863c-6.35-5.437-9.555-10.836-9.555-15.216c0-9.322 13.897-21.212 37.076-29.293c2.813-.98 5.757-1.905 8.812-2.773c3.204 10.42 7.406 21.315 12.477 32.332c-5.137 11.18-9.399 22.249-12.634 32.792a134.718 134.718 0 0 1-6.318-1.979Zm12.378-84.26c-4.811-24.587-1.616-43.134 6.425-47.789c8.564-4.958 27.502 2.111 47.463 19.835a144.318 144.318 0 0 1 3.841 3.545c-7.438 7.987-14.787 17.08-21.808 26.988c-12.04 1.116-23.565 2.908-34.161 5.309a160.342 160.342 0 0 1-1.76-7.887Zm110.427 27.268a347.8 347.8 0 0 0-7.785-12.803c8.168 1.033 15.994 2.404 23.343 4.08c-2.206 7.072-4.956 14.465-8.193 22.045a381.151 381.151 0 0 0-7.365-13.322Zm-45.032-43.861c5.044 5.465 10.096 11.566 15.065 18.186a322.04 322.04 0 0 0-30.257-.006c4.974-6.559 10.069-12.652 15.192-18.18ZM82.802 87.83a323.167 323.167 0 0 0-7.227 13.238c-3.184-7.553-5.909-14.98-8.134-22.152c7.304-1.634 15.093-2.97 23.209-3.984a321.524 321.524 0 0 0-7.848 12.897Zm8.081 65.352c-8.385-.936-16.291-2.203-23.593-3.793c2.26-7.3 5.045-14.885 8.298-22.6a321.187 321.187 0 0 0 7.257 13.246c2.594 4.48 5.28 8.868 8.038 13.147Zm37.542 31.03c-5.184-5.592-10.354-11.779-15.403-18.433c4.902.192 9.899.29 14.978.29c5.218 0 10.376-.117 15.453-.343c-4.985 6.774-10.018 12.97-15.028 18.486Zm52.198-57.817c3.422 7.8 6.306 15.345 8.596 22.52c-7.422 1.694-15.436 3.058-23.88 4.071a382.417 382.417 0 0 0 7.859-13.026a347.403 347.403 0 0 0 7.425-13.565Zm-16.898 8.101a358.557 358.557 0 0 1-12.281 19.815a329.4 329.4 0 0 1-23.444.823c-7.967 0-15.716-.248-23.178-.732a310.202 310.202 0 0 1-12.513-19.846h.001a307.41 307.41 0 0 1-10.923-20.627a310.278 310.278 0 0 1 10.89-20.637l-.001.001a307.318 307.318 0 0 1 12.413-19.761c7.613-.576 15.42-.876 23.31-.876H128c7.926 0 15.743.303 23.354.883a329.357 329.357 0 0 1 12.335 19.695a358.489 358.489 0 0 1 11.036 20.54a329.472 329.472 0 0 1-11 20.722Zm22.56-122.124c8.572 4.944 11.906 24.881 6.52 51.026c-.344 1.668-.73 3.367-1.15 5.09c-10.622-2.452-22.155-4.275-34.23-5.408c-7.034-10.017-14.323-19.124-21.64-27.008a160.789 160.789 0 0 1 5.888-5.4c18.9-16.447 36.564-22.941 44.612-18.3ZM128 90.808c12.625 0 22.86 10.235 22.86 22.86s-10.235 22.86-22.86 22.86s-22.86-10.235-22.86-22.86s10.235-22.86 22.86-22.86Z"></path></svg>
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\assets\vite.svg
+=========================================
+<svg xmlns="http://www.w3.org/2000/svg" width="77" height="47" fill="none" aria-labelledby="vite-logo-title" viewBox="0 0 77 47"><title id="vite-logo-title">Vite</title><style>.parenthesis{fill:#000}@media (prefers-color-scheme:dark){.parenthesis{fill:#fff}}</style><path fill="#9135ff" d="M40.151 45.71c-.663.844-2.02.374-2.02-.699V34.708a2.26 2.26 0 0 0-2.262-2.262H24.493c-.92 0-1.457-1.04-.92-1.788l7.479-10.471c1.07-1.498 0-3.578-1.842-3.578H15.443c-.92 0-1.456-1.04-.92-1.788l9.696-13.576c.213-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.472c-1.07 1.497 0 3.578 1.842 3.578h11.376c.944 0 1.474 1.087.89 1.83L40.153 45.712z"/><mask id="a" width="48" height="47" x="14" y="0" maskUnits="userSpaceOnUse" style="mask-type:alpha"><path fill="#000" d="M40.047 45.71c-.663.843-2.02.374-2.02-.699V34.708a2.26 2.26 0 0 0-2.262-2.262H24.389c-.92 0-1.457-1.04-.92-1.788l7.479-10.472c1.07-1.497 0-3.578-1.842-3.578H15.34c-.92 0-1.456-1.04-.92-1.788l9.696-13.575c.213-.297.556-.474.92-.474H53.93c.92 0 1.456 1.04.92 1.788L47.37 13.03c-1.07 1.498 0 3.578 1.842 3.578h11.376c.944 0 1.474 1.088.89 1.831L40.049 45.712z"/></mask><g mask="url(#a)"><g filter="url(#b)"><ellipse cx="5.508" cy="14.704" fill="#eee6ff" rx="5.508" ry="14.704" transform="rotate(269.814 20.96 11.29)scale(-1 1)"/></g><g filter="url(#c)"><ellipse cx="10.399" cy="29.851" fill="#eee6ff" rx="10.399" ry="29.851" transform="rotate(89.814 -16.902 -8.275)scale(1 -1)"/></g><g filter="url(#d)"><ellipse cx="5.508" cy="30.487" fill="#8900ff" rx="5.508" ry="30.487" transform="rotate(89.814 -19.197 -7.127)scale(1 -1)"/></g><g filter="url(#e)"><ellipse cx="5.508" cy="30.599" fill="#8900ff" rx="5.508" ry="30.599" transform="rotate(89.814 -25.928 4.177)scale(1 -1)"/></g><g filter="url(#f)"><ellipse cx="5.508" cy="30.599" fill="#8900ff" rx="5.508" ry="30.599" transform="rotate(89.814 -25.738 5.52)scale(1 -1)"/></g><g filter="url(#g)"><ellipse cx="14.072" cy="22.078" fill="#eee6ff" rx="14.072" ry="22.078" transform="rotate(93.35 31.245 55.578)scale(-1 1)"/></g><g filter="url(#h)"><ellipse cx="3.47" cy="21.501" fill="#8900ff" rx="3.47" ry="21.501" transform="rotate(89.009 35.419 55.202)scale(-1 1)"/></g><g filter="url(#i)"><ellipse cx="3.47" cy="21.501" fill="#8900ff" rx="3.47" ry="21.501" transform="rotate(89.009 35.419 55.202)scale(-1 1)"/></g><g filter="url(#j)"><ellipse cx="14.592" cy="9.743" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(39.51 14.592 9.743)"/></g><g filter="url(#k)"><ellipse cx="61.728" cy="-5.321" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 61.728 -5.32)"/></g><g filter="url(#l)"><ellipse cx="55.618" cy="7.104" fill="#00c2ff" rx="5.971" ry="9.665" transform="rotate(37.892 55.618 7.104)"/></g><g filter="url(#m)"><ellipse cx="12.326" cy="39.103" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 12.326 39.103)"/></g><g filter="url(#n)"><ellipse cx="12.326" cy="39.103" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 12.326 39.103)"/></g><g filter="url(#o)"><ellipse cx="49.857" cy="30.678" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 49.857 30.678)"/></g><g filter="url(#p)"><ellipse cx="52.623" cy="33.171" fill="#00c2ff" rx="5.971" ry="15.297" transform="rotate(37.892 52.623 33.17)"/></g></g><path d="M6.919 0c-9.198 13.166-9.252 33.575 0 46.789h6.215c-9.25-13.214-9.196-33.623 0-46.789zm62.424 0h-6.215c9.198 13.166 9.252 33.575 0 46.789h6.215c9.25-13.214 9.196-33.623 0-46.789" class="parenthesis"/><defs><filter id="b" width="60.045" height="41.654" x="-5.564" y="16.92" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="7.659"/></filter><filter id="c" width="90.34" height="51.437" x="-40.407" y="-6.762" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="7.659"/></filter><filter id="d" width="79.355" height="29.4" x="-35.435" y="2.801" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="e" width="79.579" height="29.4" x="-30.84" y="20.8" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="f" width="79.579" height="29.4" x="-29.307" y="21.949" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="g" width="74.749" height="58.852" x="29.961" y="-17.13" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="7.659"/></filter><filter id="h" width="61.377" height="25.362" x="37.754" y="3.055" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="i" width="61.377" height="25.362" x="37.754" y="3.055" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="j" width="56.045" height="63.649" x="-13.43" y="-22.082" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="k" width="54.814" height="64.646" x="34.321" y="-37.644" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="l" width="33.541" height="35.313" x="38.847" y="-10.552" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="m" width="54.814" height="64.646" x="-15.081" y="6.78" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="n" width="54.814" height="64.646" x="-15.081" y="6.78" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="o" width="54.814" height="64.646" x="22.45" y="-1.645" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="p" width="39.409" height="43.623" x="32.919" y="11.36" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter></defs></svg>
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Layout.tsx
+=========================================
+import type { ReactNode } from 'react';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { AppBar,Box,CssBaseline,Drawer,List,ListItem,ListItemButton,ListItemIcon,ListItemText,Toolbar,Typography,Button,Divider} from '@mui/material';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import AssessmentIcon from '@mui/icons-material/Assessment';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import AddIcon from '@mui/icons-material/Add';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import PeopleIcon from '@mui/icons-material/People';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import LogoutIcon from '@mui/icons-material/Logout';
+import { useAuth } from '../hooks/useAuth';
+
+const DRAWER_WIDTH = 240;
+
+interface NavItem {
+  label: string;
+  to: string;
+  icon: ReactNode;
+  permiso: string;
+  end?: boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: 'Panel de Control', to: '/panel', icon: <DashboardIcon />, permiso: 'panel:ver' },
+  { label: 'Reportes', to: '/reportes', icon: <AssessmentIcon />, permiso: 'deuda:consultar' },
+  { label: 'Infracciones', to: '/infracciones', icon: <ReceiptLongIcon />, permiso: 'infraccion:ver', end: true },
+  { label: 'Labrar Acta', to: '/infracciones/nueva', icon: <AddIcon />, permiso: 'infraccion:crear' },
+  { label: 'Pagos / Caja', to: '/pagos', icon: <PaymentsIcon />, permiso: 'pago:ver' },
+  { label: 'Titulares y VehÃ­culos', to: '/titulares', icon: <PeopleIcon />, permiso: 'titular:ver' },
+  { label: 'Usuarios', to: '/usuarios', icon: <ManageAccountsIcon />, permiso: 'usuarios:gestionar' },
+  { label: 'Perfiles y Permisos', to: '/perfiles', icon: <AdminPanelSettingsIcon />, permiso: 'perfiles:gestionar' },
+];
+
+export default function Layout() {
+  const { user, logout, hasPermission } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const visibleItems = NAV_ITEMS.filter((item) => hasPermission(item.permiso));
+
+  return (
+    <Box sx={{ display: 'flex' }}>
+      <CssBaseline />
+
+      <AppBar
+        position="fixed"
+        sx={{ width: `calc(100% - ${DRAWER_WIDTH}px)`, ml: `${DRAWER_WIDTH}px` }}
+      >
+        <Toolbar>
+          <Typography variant="h6" noWrap sx={{ flexGrow: 1 }}>
+            GestiÃ³n de Infracciones
+          </Typography>
+
+          <Typography variant="body2" sx={{ mr: 2 }}>
+            {user?.nombre}
+          </Typography>
+
+          <Button color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout}>
+            Salir
+          </Button>
+        </Toolbar>
+      </AppBar>
+
+      <Drawer
+        variant="permanent"
+        sx={{
+          width: DRAWER_WIDTH,
+          flexShrink: 0,
+          '& .MuiDrawer-paper': { boxSizing: 'border-box', width: DRAWER_WIDTH },
+        }}
+        open
+      >
+        <Toolbar>
+          <Typography variant="subtitle1" noWrap sx={{ fontWeight: 'bold' }}>
+            TrÃ¡nsito Municipal
+          </Typography>
+        </Toolbar>
+        <Divider />
+        <List>
+          {visibleItems.map((item) => (
+            <ListItem key={item.to} disablePadding>
+              <ListItemButton
+                component={NavLink}
+                to={item.to}
+                end={item.end}
+                sx={{
+                  '&.active': {
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    '& .MuiListItemIcon-root': { color: 'primary.contrastText' },
+                  },
+                }}
+              >
+                <ListItemIcon>{item.icon}</ListItemIcon>
+                <ListItemText primary={item.label} />
+              </ListItemButton>
+            </ListItem>
+          ))}
+        </List>
+      </Drawer>
+
+      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
+        <Toolbar />
+        <Outlet />
+      </Box>
+    </Box>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\RequireAuth.tsx
+=========================================
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+
+// GuardiÃ¡n de sesiÃ³n: si no hay token/usuario logueado, redirige al login
+export function RequireAuth() {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+//  valida el permiso de la ruta o redirige a pantalla 403
+export function RequirePermission({ permiso }: { permiso: string }) {
+  const { hasPermission } = useAuth();
+  return hasPermission(permiso) ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/sin-acceso" replace />
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\common\CampoDetalle.tsx
+=========================================
+import type { ReactNode } from 'react';
+import { Grid, Typography } from '@mui/material';
+
+interface CampoDetalleProps {
+  etiqueta: string;
+  valor: ReactNode;
+  sm?: number;
+}
+
+// componente que muestra el detalle de un componente (para evitar componentes gigantes)
+export function CampoDetalle({ etiqueta, valor, sm = 6 }: CampoDetalleProps) {
+  return (
+    <Grid size={{ xs: 12, sm }}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: 'block', mb: 0.25 }}
+      >
+        {etiqueta}
+      </Typography>
+      {typeof valor === 'string' ? (
+        <Typography variant="body1" sx={{ fontWeight: 500 }}>
+          {valor}
+        </Typography>
+      ) : (
+        valor
+      )}
+    </Grid>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\common\FilaResumenMonto.tsx
+=========================================
+import { Box, Stack, Typography } from '@mui/material';
+import { formatearMoneda } from '../../utils/formatters';
+
+interface FilaResumenMontoProps {
+  etiqueta: string;
+  monto: number;
+  esTotal?: boolean;
+  colorMonto?: string;
+}
+
+export function FilaResumenMonto({etiqueta,monto,esTotal = false,colorMonto}: FilaResumenMontoProps) 
+{
+  const variante = esTotal ? 'subtitle2' : 'body2';
+  const colorFinal = colorMonto ?? (esTotal ? 'success.main' : 'text.primary');
+
+  return (
+    <Box>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant={variante} sx={{ fontWeight: esTotal ? 700 : 400 }}>
+          {etiqueta}
+        </Typography>
+        <Typography variant={variante} sx={{ fontWeight: 700, color: colorFinal }}>
+          {formatearMoneda(monto)}
+        </Typography>
+      </Stack>
+    </Box>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\common\KpiCard.tsx
+=========================================
+import type { ReactNode } from 'react';
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
+
+interface KpiCardProps {
+  titulo: string;
+  valor: string | number;
+  subtitulo?: string;
+  colorValor?: string;
+  icono: ReactNode;
+  extra?: ReactNode;
+}
+
+export function KpiCard({titulo, valor,subtitulo,colorValor = 'text.primary',icono,extra}: KpiCardProps) 
+{
+  return (
+    <Card elevation={2} sx={{ height: '100%' }}>
+      <CardContent>
+        <Stack
+          direction="row"
+          sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}        >
+          <Box sx={{ width: '100%', pr: 1 }}>
+            <Typography variant="overline" color="text.secondary">
+              {titulo}
+            </Typography>
+            <Typography variant="h5" sx={{ fontWeight: 700, color: colorValor }}>
+              {valor}
+            </Typography>
+            {subtitulo && (
+              <Typography variant="caption" color="text.secondary">
+                {subtitulo}
+              </Typography>
+            )}
+            {extra}
+          </Box>
+          {icono}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\ActaAccionDialog.tsx
+=========================================
+import { useState, type SubmitEvent } from 'react';
+import {Button,Dialog,DialogActions,DialogContent,DialogTitle,TextField} from '@mui/material';
+
+interface ActaAccionDialogProps {
+  open: boolean;
+  titulo: string;
+  etiquetaCampo: string;
+  textoBotonConfirmar: string;
+  colorBoton?: 'primary' | 'error' | 'secondary';
+  loading: boolean;
+  onClose: () => void;
+  onConfirmar: (motivo: string) => Promise<void>;
+}
+
+export function ActaAccionDialog({open,titulo,etiquetaCampo,textoBotonConfirmar,colorBoton = 'primary',loading,onClose,onConfirmar}
+  : ActaAccionDialogProps) {
+  const [motivo, setMotivo] = useState('');
+
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!motivo.trim()) return;
+    await onConfirmar(motivo.trim());
+    setMotivo('');
+  };
+
+  const handleCancelar = () => {
+    setMotivo('');
+    onClose();
+  };
+
+  return (
+    <Dialog open={open} onClose={handleCancelar} maxWidth="sm" fullWidth>
+      <form onSubmit={handleSubmit}>
+        <DialogTitle>{titulo}</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            margin="dense"
+            label={etiquetaCampo}
+            fullWidth
+            multiline
+            rows={3}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            required
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleCancelar} disabled={loading}>
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            color={colorBoton}
+            disabled={loading || !motivo.trim()}
+          >
+            {loading ? 'Procesando...' : textoBotonConfirmar}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\ActaConfirmacionCard.tsx
+=========================================
+import { useRef } from 'react';
+import {Alert,Box,Button,Card,CardContent,Divider,Grid, Stack,Typography} from '@mui/material';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import AddIcon from '@mui/icons-material/Add';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import type { IInfraccion, IVehiculoPorPatente } from '../../types';
+import { formatearFechaHora, formatearMoneda } from '../../utils/formatters';
+import { descargarBoletaPdf } from '../../utils/exportarBoletaPdf';
+import { CampoDetalle } from '../common/CampoDetalle';
+import { CodigoBarrasVisual } from './CodigoBarrasVisual';
+
+interface ActaConfirmacionCardProps {
+  acta: IInfraccion;
+  vehiculo: IVehiculoPorPatente;
+  onNuevaActa: () => void;
+}
+
+export function ActaConfirmacionCard({
+  acta,
+  vehiculo,
+  onNuevaActa,
+}: ActaConfirmacionCardProps) {
+  const boletaRef = useRef<HTMLDivElement>(null);
+
+  const handleDescargarPdf = () => {
+    if (boletaRef.current) {
+      descargarBoletaPdf(boletaRef.current, acta.numeroActa);
+    }
+  };
+
+  return (
+    <Card variant="outlined" sx={{ borderColor: 'success.main' }}>
+      <CardContent>
+        <Alert
+          icon={<CheckCircleIcon fontSize="inherit" />}
+          severity="success"
+          sx={{ mb: 2 }}>
+          Acta labrada y registrada correctamente en el sistema municipal.
+        </Alert>
+
+        {/* Ãrea exclusiva que se exporta a PDF */}
+        <Box ref={boletaRef} sx={{ bgcolor: 'background.paper', p: 1 }}>
+          <Typography variant="overline" color="text.secondary">
+            Comprobante de Acta Labrada
+          </Typography>
+          <Typography variant="h5" gutterBottom sx={{ fontWeight: 700 }}>
+            {acta.numeroActa}
+          </Typography>
+          <Divider sx={{ my: 2 }} />
+          <Grid container spacing={2}>
+            <CampoDetalle
+              etiqueta="VehÃ­culo"
+              valor={`${vehiculo.patente} (${vehiculo.marca} ${vehiculo.modelo})`} />
+            <CampoDetalle
+              etiqueta="Fecha y Hora"
+              valor={formatearFechaHora(acta.fechaHora)}  />
+            <CampoDetalle etiqueta="Falta Constatada" valor={acta.tipoFalta} sm={12} />
+            <CampoDetalle etiqueta="Lugar" valor={acta.lugar} sm={8} />
+            <CampoDetalle
+              etiqueta="Monto Determinado"
+              sm={4}
+              valor={
+                <Typography variant="subtitle1" color="primary" sx={{ fontWeight: 700 }}>
+                  {formatearMoneda(acta.monto)}
+                </Typography>
+              }
+            />
+            {acta.urlPago && (
+              <CampoDetalle etiqueta="Enlace de Pago" valor={acta.urlPago} sm={12} />
+            )}
+            <CampoDetalle
+              etiqueta="CÃ³digo de Barras Ã“ptico"
+              sm={12}
+              valor={<CodigoBarrasVisual valor={acta.codigoBarras} />}   />
+          </Grid>
+        </Box>
+        <Stack
+          direction="row"
+          spacing={2}
+          useFlexGap
+          sx={{ mt: 3, flexWrap: 'wrap' }} >
+          <Button
+            variant="outlined"
+            startIcon={<PictureAsPdfIcon />}
+            onClick={handleDescargarPdf}  >
+            Descargar Boleta PDF
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={onNuevaActa}>
+            Labrar Otra Acta
+          </Button>
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\ActaDetalleAcciones.tsx
+=========================================
+import { Button, Divider, Stack } from '@mui/material';
+import GavelIcon from '@mui/icons-material/Gavel';
+import CancelIcon from '@mui/icons-material/Cancel';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+
+interface ActaDetalleAccionesProps {
+  esOperable: boolean;
+  puedeDescargo: boolean;
+  puedeAnular: boolean;
+  onAbrirDescargo: () => void;
+  onAbrirAnular: () => void;
+  onDescargarPdf: () => void;
+}
+
+export function ActaDetalleAcciones({esOperable,puedeDescargo,puedeAnular,onAbrirDescargo,onAbrirAnular,onDescargarPdf}: 
+    ActaDetalleAccionesProps) 
+{
+  return (
+    <>
+      <Divider sx={{ my: 3 }} />
+      <Stack
+        direction="row"
+        spacing={2}
+        useFlexGap
+        sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}
+      >
+        <Button
+          variant="outlined"
+          startIcon={<PictureAsPdfIcon />}
+          onClick={onDescargarPdf}
+        >
+          Descargar Boleta PDF
+        </Button>
+
+        {esOperable && puedeDescargo && (
+          <Button
+            variant="outlined"
+            color="secondary"
+            startIcon={<GavelIcon />}
+            onClick={onAbrirDescargo}
+          >
+            Registrar Descargo
+          </Button>
+        )}
+
+        {esOperable && puedeAnular && (
+          <Button
+            variant="contained"
+            color="error"
+            startIcon={<CancelIcon />}
+            onClick={onAbrirAnular}
+          >
+            Anular Acta
+          </Button>
+        )}
+      </Stack>
+    </>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\ActaDetalleCard.tsx
+=========================================
+import { useRef } from 'react';
+import {Alert,Box,Card,CardContent,Divider,Grid,Stack,Typography} from '@mui/material';
+import type { IInfraccionPopulada } from '../../types';
+import { formatearFechaHora, formatearMoneda } from '../../utils/formatters';
+import { descargarBoletaPdf } from '../../utils/exportarBoletaPdf';
+import { CampoDetalle } from '../common/CampoDetalle';
+import { EstadoInfraccionChip } from './EstadoInfraccionChip';
+import { CodigoBarrasVisual } from './CodigoBarrasVisual';
+import { ActaDetalleAcciones } from './ActaDetalleAcciones';
+
+interface ActaDetalleCardProps {
+  acta: IInfraccionPopulada;
+  puedeDescargo: boolean;
+  puedeAnular: boolean;
+  onAbrirDescargo: () => void;
+  onAbrirAnular: () => void;
+}
+
+export function ActaDetalleCard({
+  acta,
+  puedeDescargo,
+  puedeAnular,
+  onAbrirDescargo,
+  onAbrirAnular,
+}: ActaDetalleCardProps) {
+  const boletaRef = useRef<HTMLDivElement>(null);
+  const esOperable = acta.estado !== 'pagada' && acta.estado !== 'anulada';
+
+  const vehiculoTexto = acta.vehiculo
+    ? `${acta.vehiculo.patente} â€” ${acta.vehiculo.marca} ${acta.vehiculo.modelo}`
+    : 'No disponible';
+
+  const inspectorTexto = acta.inspector
+    ? `${acta.inspector.nombre} (${acta.inspector.email})`
+    : 'No registrado';
+
+  const handleDescargarPdf = () => {
+    if (boletaRef.current) {
+      descargarBoletaPdf(boletaRef.current, acta.numeroActa);
+    }
+  };
+
+  return (
+    <Card variant="outlined">
+      <CardContent sx={{ p: 3 }}>
+        {/* Ãrea exclusiva que se exporta a PDF */}
+        <Box ref={boletaRef} sx={{ bgcolor: 'background.paper', p: 1 }}>
+          <Stack
+            direction="row"
+            sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}
+          >
+            <Box>
+              <Typography variant="overline" color="text.secondary">
+                Acta Municipal de ComprobaciÃ³n
+              </Typography>
+              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                {acta.numeroActa}
+              </Typography>
+            </Box>
+            <EstadoInfraccionChip estado={acta.estado} />
+          </Stack>
+
+          <Divider sx={{ my: 2 }} />
+
+          <Grid container spacing={2.5}>
+            <CampoDetalle etiqueta="VehÃ­culo Infractor" valor={vehiculoTexto} />
+            <CampoDetalle
+              etiqueta="Fecha y Hora de ConstataciÃ³n"
+              valor={formatearFechaHora(acta.fechaHora)}
+            />
+            <CampoDetalle etiqueta="Falta Constatada" valor={acta.tipoFalta} sm={12} />
+            <CampoDetalle etiqueta="Lugar / IntersecciÃ³n" valor={acta.lugar} sm={8} />
+            <CampoDetalle
+              etiqueta="Importe Determinado"
+              sm={4}
+              valor={
+                <Typography variant="h6" color="primary" sx={{ fontWeight: 700 }}>
+                  {formatearMoneda(acta.monto)}
+                </Typography>
+              }
+            />
+            <CampoDetalle etiqueta="Inspector Actuante" valor={inspectorTexto} />
+            <CampoDetalle
+              etiqueta="CÃ³digo de Barras Ã“ptico"
+              valor={<CodigoBarrasVisual valor={acta.codigoBarras} />}
+            />
+
+            {acta.motivoDescargo && (
+              <Grid size={{ xs: 12 }}>
+                <Alert severity="info">
+                  <strong>Descargo presentado:</strong> {acta.motivoDescargo}
+                </Alert>
+              </Grid>
+            )}
+          </Grid>
+        </Box>
+
+        <ActaDetalleAcciones
+          esOperable={esOperable}
+          puedeDescargo={puedeDescargo}
+          puedeAnular={puedeAnular}
+          onAbrirDescargo={onAbrirDescargo}
+          onAbrirAnular={onAbrirAnular}
+          onDescargarPdf={handleDescargarPdf}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\ActaForm.tsx
+=========================================
+import { useMemo, useState, type SubmitEvent } from 'react';
+import { Alert,Autocomplete,Box,Button,Card,CardContent,CircularProgress,Grid,TextField,Typography} from '@mui/material';
+import SaveIcon from '@mui/icons-material/Save';
+import type { INuevaInfraccion, ITipoFalta } from '../../types';
+
+interface ActaFormProps {
+  vehiculoId: string;
+  tiposFalta: ITipoFalta[];
+  loadingFaltas: boolean;
+  submitting: boolean;
+  error: string | null;
+  onSubmit: (datos: INuevaInfraccion) => Promise<void>;
+}
+
+const getFechaHoraLocalActual = () => {
+  const ahora = new Date();
+  ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
+  return ahora.toISOString().slice(0, 16);
+};
+
+export function ActaForm({vehiculoId,tiposFalta,loadingFaltas,submitting,error,onSubmit}: ActaFormProps) {
+  const [faltaSeleccionada, setFaltaSeleccionada] = useState<ITipoFalta | null>(null);
+  const [lugar, setLugar] = useState('');
+  const [fechaHora, setFechaHora] = useState<string>(getFechaHoraLocalActual);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  // Cachea la coleccion de tipos de falta 
+  const opcionesFaltas = useMemo(
+    () =>
+      [...tiposFalta]
+        .sort((a, b) => a.codigo.localeCompare(b.codigo))
+        .map((falta) => ({
+          ...falta,
+          etiqueta: `${falta.codigo} â€” ${falta.descripcion}`,
+        })),
+    [tiposFalta]
+  );
+
+  const handleFormSubmit = async (e: SubmitEvent) => {
+    e.preventDefault();
+    setValidationError(null);
+    if (!faltaSeleccionada) {
+      setValidationError('Debe seleccionar el tipo de falta.');
+      return;
+    }
+    if (!lugar.trim()) {
+      setValidationError('Debe indicar el lugar o intersecciÃ³n de la infracciÃ³n.');
+      return;
+    }
+
+    const nuevaInfraccion: INuevaInfraccion = {
+      vehiculo: vehiculoId,
+      tipoFalta: faltaSeleccionada.descripcion,
+      lugar: lugar.trim(),
+      fechaHora: fechaHora ? new Date(fechaHora).toISOString() : undefined,
+    };
+
+    await onSubmit(nuevaInfraccion);
+  };
+
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Typography variant="h6" gutterBottom>
+          2. Datos de la InfracciÃ³n
+        </Typography>
+        <Box component="form" onSubmit={handleFormSubmit} noValidate>
+          <Grid container spacing={2.5} sx={{ mt: 0.5 }}>
+            <Grid size={{ xs: 12 }}>
+              <Autocomplete
+                options={opcionesFaltas}
+                loading={loadingFaltas}
+                value={
+                  opcionesFaltas.find((op) => op._id === faltaSeleccionada?._id) || null
+                }
+                getOptionLabel={(option) => option.etiqueta}
+                isOptionEqualToValue={(option, value) => option._id === value._id}
+                onChange={(_, newValue) => setFaltaSeleccionada(newValue)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Tipo de Falta *"
+                    placeholder="Busque por cÃ³digo o descripciÃ³n..."
+                    required
+                  />
+                )}
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12, md: 8 }}>
+              <TextField
+                fullWidth
+                label="Lugar / UbicaciÃ³n *"
+                placeholder="Ej: Av. Libertador 4500 y Calle 12"
+                value={lugar}
+                onChange={(e) => setLugar(e.target.value)}
+                required
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12, md: 4 }}>
+              <TextField
+                fullWidth
+                label="Fecha y Hora *"
+                type="datetime-local"
+                value={fechaHora}
+                onChange={(e) => setFechaHora(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+                required
+              />
+            </Grid>
+          </Grid>
+
+          {(validationError || error) && (
+            <Alert severity="error" sx={{ mt: 2.5 }}>
+              {validationError || error}
+            </Alert>
+          )}
+
+          <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
+            <Button
+              type="submit"
+              variant="contained"
+              color="primary"
+              size="large"
+              disabled={submitting}
+              startIcon={
+                submitting ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />
+              }
+            >
+              {submitting ? 'Labrando Acta...' : 'Confirmar y Labrar Acta'}
+            </Button>
+          </Box>
+        </Box>
+      </CardContent>
+    </Card>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\CodigoBarrasVisual.tsx
+=========================================
+import Barcode from 'react-barcode';
+import { Box } from '@mui/material';
+
+interface CodigoBarrasVisualProps {
+  valor: string;
+}
+
+export function CodigoBarrasVisual({ valor }: CodigoBarrasVisualProps) {
+  return (
+    <Box
+      sx={{
+        display: 'inline-block',
+        bgcolor: '#ffffff',
+        p: 1,
+        borderRadius: 1,
+        border: '1px solid',
+        borderColor: 'divider',
+        maxWidth: '100%',
+        overflowX: 'auto',
+      }}
+    >
+      <Barcode
+        value={valor}
+        format="CODE128"
+        width={1.5}
+        height={48}
+        fontSize={13}
+        margin={4}
+        background="#ffffff"
+        lineColor="#000000"
+      />
+    </Box>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\EstadoInfraccionChip.tsx
+=========================================
+import { Chip } from '@mui/material';
+import type { InfraccionEstado } from '../../types';
+
+interface EstadoInfraccionChipProps {estado: InfraccionEstado;}
+
+const COLOR_POR_ESTADO: Record< InfraccionEstado,'warning' | 'info' | 'success' | 'secondary' | 'error'> = 
+{
+  pendiente: 'warning',
+  notificada: 'info',
+  pagada: 'success',
+  'en descargo': 'secondary',
+  anulada: 'error',
+};
+
+export function EstadoInfraccionChip({ estado }: EstadoInfraccionChipProps) {
+  return (
+    <Chip
+      size="small"
+      label={estado.toUpperCase()}
+      color={COLOR_POR_ESTADO[estado] || 'default'}
+      variant="outlined"
+      sx={{ fontWeight: 600 }}
+    />
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\InfraccionesTabla.tsx
+=========================================
+import { IconButton, Paper,Table,TableBody,TableCell,TableContainer,TableHead, TableRow, Tooltip, Typography} from '@mui/material';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import type { IInfraccionPopulada } from '../../types';
+import { formatearFechaHora, formatearMoneda } from '../../utils/formatters';
+import { descargarBoletaDesdeDatosPdf } from '../../utils/exportarBoletaPdf';
+import { EstadoInfraccionChip } from './EstadoInfraccionChip';
+
+interface InfraccionesTablaProps {
+  actas: IInfraccionPopulada[];
+  onSeleccionarActa: (id: string) => void;
+}
+
+export function InfraccionesTabla({
+  actas,
+  onSeleccionarActa,
+}: InfraccionesTablaProps) {
+  if (actas.length === 0) {
+    return (
+      <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>
+        <Typography variant="body1" color="text.secondary">
+          No se encontraron actas de infracciÃ³n con los filtros seleccionados.
+        </Typography>
+      </Paper>
+    );
+  }
+  return (
+    <TableContainer component={Paper} variant="outlined">
+      <Table size="small">
+        <TableHead>
+          <TableRow sx={{ bgcolor: 'action.hover' }}>
+            <TableCell sx={{ fontWeight: 700, minWidth: 210, whiteSpace: 'nowrap' }}>
+              NÂ° Acta
+            </TableCell>
+            <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Patente
+            </TableCell>
+            <TableCell sx={{ fontWeight: 700 }}>Falta Constatada</TableCell>
+            <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Fecha y Hora
+            </TableCell>
+            <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Monto
+            </TableCell>
+            <TableCell align="center" sx={{ fontWeight: 700 }}>
+              Estado
+            </TableCell>
+            <TableCell align="center" sx={{ fontWeight: 700 }}>
+              Boleta
+            </TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {actas.map((acta) => (
+            <TableRow
+              key={acta._id}
+              hover
+              onDoubleClick={() => onSeleccionarActa(acta._id)}
+              title="Haga doble clic para ver el detalle completo del acta"
+              sx={{
+                cursor: 'pointer',
+                userSelect: 'none',
+                '&:hover': { bgcolor: 'action.selected' },
+              }}   >
+              <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {acta.numeroActa}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {acta.vehiculo ? acta.vehiculo.patente : 'No disponible'}
+              </TableCell>
+              <TableCell>{acta.tipoFalta}</TableCell>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                {formatearFechaHora(acta.fechaHora)}
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {formatearMoneda(acta.monto)}
+              </TableCell>
+              <TableCell align="center">
+                <EstadoInfraccionChip estado={acta.estado} />
+              </TableCell>
+              <TableCell align="center">
+                <Tooltip title="Descargar Boleta PDF">
+                  <IconButton
+                    size="small"
+                    color="primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      descargarBoletaDesdeDatosPdf(acta);
+                    }}  >
+                    <PictureAsPdfIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\Infracciones\VehiculoPatenteLookup.tsx
+=========================================
+import   { useState, type SubmitEvent } from 'react';
+import { Alert,Box, Button,Card,CardContent,Chip,CircularProgress,Divider,Stack,TextField,Typography} from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import type { IVehiculoPorPatente } from '../../types';
+
+
+interface VehiculoPatenteLookupProps {
+  vehiculoSeleccionado: IVehiculoPorPatente | null;
+  loading: boolean;
+  error: string | null;
+  onBuscar: (patente: string) => void;
+  onLimpiar: () => void;
+}
+//BÃºsqueda de VehÃ­culo por Patente
+export function VehiculoPatenteLookup({ vehiculoSeleccionado,loading,error, onBuscar, onLimpiar}: VehiculoPatenteLookupProps)
+ {
+  const [patenteInput, setPatenteInput] = useState('');
+  const handleSubmit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (!patenteInput.trim()) return;
+    onBuscar(patenteInput);
+  };
+
+  // tarjeta de buscada de un vehiculo y visualizacion de los datos del vehiculo.
+  return (
+    <Card variant="outlined" sx={{ mb: 3 }}>
+      <CardContent>
+        <Typography variant="h6" gutterBottom>1. IdentificaciÃ³n del VehÃ­culo </Typography>
+        <Box component="form" onSubmit={handleSubmit}
+          sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}
+        >
+          <TextField
+            label="Patente / Dominio"
+            placeholder="Ej: AA123BB o ABC123"
+            value={patenteInput}
+            onChange={(e) => setPatenteInput(e.target.value.toUpperCase())}
+            disabled={loading || Boolean(vehiculoSeleccionado)}
+            size="small"
+            slotProps={{ htmlInput: { maxLength: 10 } }}
+            sx={{ minWidth: 220 }}
+          />
+
+          {!vehiculoSeleccionado ? (
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={loading || !patenteInput.trim()}
+              startIcon={
+                loading ? <CircularProgress size={18} color="inherit" /> : <SearchIcon />
+              }
+            >
+              Buscar VehÃ­culo
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outlined"
+              color="secondary"
+              onClick={() => {
+                setPatenteInput('');
+                onLimpiar();
+              }}
+            >
+              Cambiar VehÃ­culo
+            </Button>
+          )}
+        </Box>
+
+        {error && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            {error}
+          </Alert>
+        )}
+
+        {vehiculoSeleccionado && (
+          <Box sx={{ mt: 2, p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1 }}>
+              <DirectionsCarIcon color="primary" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                {vehiculoSeleccionado.patente} â€” {vehiculoSeleccionado.marca}{' '}
+                {vehiculoSeleccionado.modelo} ({vehiculoSeleccionado.anio})
+              </Typography>
+            </Stack>
+
+            <Divider sx={{ my: 1 }} />
+
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: 'block', mb: 0.5 }}
+            >
+              Titular(es) vigente(s):
+            </Typography>
+
+            {vehiculoSeleccionado.titularesVigentes?.length > 0 ? (
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                {vehiculoSeleccionado.titularesVigentes.map((item, idx) => {
+                  const t = item.titular;
+                  const etiqueta = t.esPersonaJuridica
+                    ? `${t.nombre} (CUIT: ${t.cuit || 'S/D'})`
+                    : `${t.apellido || ''}, ${t.nombre} (DNI: ${t.dni || 'S/D'})`;
+
+                  return (
+                    <Chip
+                      key={t._id || idx}
+                      size="small"
+                      label={`${etiqueta} â€” ${item.porcentajeTitularidad}%`}
+                      variant="outlined"
+                    />
+                  );
+                })}
+              </Stack>
+            ) : (
+              <Typography variant="body2" color="warning.main">
+                El vehÃ­culo no registra titulares vigentes activos.
+              </Typography>
+            )}
+          </Box>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\panel\PanelEstadosTabla.tsx
+=========================================
+import {Paper,Table,TableBody,TableCell,TableHead,TableRow,Typography} from '@mui/material';
+import type { IEstadoMetrica, InfraccionEstado } from '../../types';
+import { formatearMoneda } from '../../utils/formatters';
+import { EstadoInfraccionChip } from '../Infracciones/EstadoInfraccionChip';
+
+interface PanelEstadosTablaProps {
+  actasPorEstado: IEstadoMetrica[];
+}
+
+export function PanelEstadosTabla({ actasPorEstado }: PanelEstadosTablaProps) {
+  return (
+    <Paper sx={{ p: 3, height: '100%' }}>
+      <Typography variant="h6" gutterBottom>
+        Actas por Estado
+      </Typography>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Estado</TableCell>
+            <TableCell align="right">Cantidad</TableCell>
+            <TableCell align="right">Monto Acumulado</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {actasPorEstado.length > 0 ? (
+            actasPorEstado.map((row) => (
+              <TableRow key={row._id}>
+                <TableCell>
+                  <EstadoInfraccionChip estado={row._id as InfraccionEstado} />
+                </TableCell>
+                <TableCell align="right">{row.cantidad}</TableCell>
+                <TableCell align="right">{formatearMoneda(row.totalMonto)}</TableCell>
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={3} align="center">
+                Sin registros en el sistema.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </Paper>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\panel\PanelKpiCards.tsx
+=========================================
+import { Grid, LinearProgress } from '@mui/material';
+import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import PendingActionsIcon from '@mui/icons-material/PendingActions';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import { formatearMoneda } from '../../utils/formatters';
+import { KpiCard } from '../common/KpiCard';
+
+interface PanelKpiCardsProps {
+  totalRecaudado: number;
+  montoExigible: number;
+  cantidadExigibles: number;
+  totalActas: number;
+  tasaRecupero: number;
+}
+
+export function PanelKpiCards({totalRecaudado,montoExigible,cantidadExigibles,totalActas,tasaRecupero}: PanelKpiCardsProps) 
+{
+  return (
+    <Grid container spacing={2.5} sx={{ mb: 3 }}>
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <KpiCard
+          titulo="RecaudaciÃ³n Efectiva"
+          valor={formatearMoneda(totalRecaudado)}
+          subtitulo="Total cobrado acumulado"
+          colorValor="success.main"
+          icono={<AttachMoneyIcon color="success" fontSize="large" />}
+        />
+      </Grid>
+
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <KpiCard
+          titulo="Deuda Exigible"
+          valor={formatearMoneda(montoExigible)}
+          subtitulo={`${cantidadExigibles} actas pendientes de cobro`}
+          colorValor="warning.main"
+          icono={<PendingActionsIcon color="warning" fontSize="large" />}     />
+      </Grid>
+
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <KpiCard
+          titulo="Actas Labradas"
+          valor={totalActas}
+          subtitulo="Total registrado en el sistema"
+          colorValor="primary.main"
+          icono={<ReceiptLongIcon color="primary" fontSize="large" />}      />
+      </Grid>
+
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <KpiCard
+          titulo="Tasa de Recupero"
+          valor={`${tasaRecupero}%`}
+          colorValor="info.main"
+          icono={<TrendingUpIcon color="info" fontSize="large" />}
+          extra={
+            <LinearProgress
+              variant="determinate"
+              value={Math.min(tasaRecupero, 100)}
+              sx={{ mt: 1, height: 6, borderRadius: 3 }}      />
+          }
+        />
+      </Grid>
+    </Grid>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\panel\PanelRankings.tsx
+=========================================
+import {
+  Grid,Paper,Table,TableBody,TableCell,TableHead,TableRow,Typography
+} from '@mui/material';
+import type { ITopFalta, IZonaCritica } from '../../types';
+import { formatearMoneda } from '../../utils/formatters';
+
+interface PanelRankingsProps {
+  topFaltas: ITopFalta[];
+  zonasCriticas: IZonaCritica[];
+}
+
+export function PanelRankings({ topFaltas, zonasCriticas }: PanelRankingsProps) {
+  return (
+    <Grid container spacing={3}>
+      <Grid size={{ xs: 12, md: 6 }}>
+        <Paper sx={{ p: 3, height: '100%' }}>
+          <Typography variant="h6" gutterBottom>
+            Infracciones MÃ¡s Frecuentes
+          </Typography>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Tipo de Falta</TableCell>
+                <TableCell align="right">Actas</TableCell>
+                <TableCell align="right">Monto</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {topFaltas.length > 0 ? (
+                topFaltas.map((falta) => (
+                  <TableRow key={falta._id}>
+                    <TableCell>{falta._id}</TableCell>
+                    <TableCell align="right">{falta.cantidad}</TableCell>
+                    <TableCell align="right">{formatearMoneda(falta.montoTotal)}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={3} align="center">
+                    Sin datos disponibles.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Paper>
+      </Grid>
+
+      <Grid size={{ xs: 12, md: 6 }}>
+        <Paper sx={{ p: 3, height: '100%' }}>
+          <Typography variant="h6" gutterBottom>
+            Zonas / Puntos CrÃ­ticos
+          </Typography>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>UbicaciÃ³n / Calle</TableCell>
+                <TableCell align="right">Cantidad de Actas</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {zonasCriticas.length > 0 ? (
+                zonasCriticas.map((zona) => (
+                  <TableRow key={zona._id}>
+                    <TableCell>{zona._id}</TableCell>
+                    <TableCell align="right">{zona.cantidad}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={2} align="center">
+                    Sin datos disponibles.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Paper>
+      </Grid>
+    </Grid>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\panel\PanelRecaudacionMedios.tsx
+=========================================
+import { Divider, Paper, Stack, Typography } from '@mui/material';
+import { FilaResumenMonto } from '../common/FilaResumenMonto';
+
+interface PanelRecaudacionMediosProps {
+  recaudadoTarjeta: number;
+  recaudadoBilletera: number;
+  totalRecaudado: number;
+}
+
+export function PanelRecaudacionMedios({
+  recaudadoTarjeta,
+  recaudadoBilletera,
+  totalRecaudado,
+}: PanelRecaudacionMediosProps) {
+  return (
+    <Paper sx={{ p: 3, height: '100%' }}>
+      <Typography variant="h6" gutterBottom>
+        RecaudaciÃ³n por Medio de Pago
+      </Typography>
+      <Stack spacing={2} sx={{ mt: 2 }}>
+        <FilaResumenMonto
+          etiqueta="Tarjeta (DÃ©bito / CrÃ©dito)"
+          monto={recaudadoTarjeta}
+        />
+        <Divider />
+        <FilaResumenMonto
+          etiqueta="Billetera Virtual (Mercado Pago)"
+          monto={recaudadoBilletera}
+        />
+        <Divider />
+        <FilaResumenMonto
+          etiqueta="Total Cobrado"
+          monto={totalRecaudado}
+          esTotal
+        />
+      </Stack>
+    </Paper>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\reportes\DeudaPatenteResultado.tsx
+=========================================
+import {Alert,Box,Divider, Table,TableBody,TableCell,TableHead,TableRow,Typography} from '@mui/material';
+import type { IDeudaPatenteResponse, InfraccionEstado } from '../../types';
+import { formatearMoneda } from '../../utils/formatters';
+import { EstadoInfraccionChip } from '../Infracciones/EstadoInfraccionChip';
+import  { FilaResumenMonto } from '../common/FilaResumenMonto'
+
+interface DeudaPatenteResultadoProps {
+  resultado: IDeudaPatenteResponse;
+}
+
+export function DeudaPatenteResultado({ resultado }: DeudaPatenteResultadoProps) {
+  const tieneDeuda = resultado.cantidadActasImpagas > 0;
+
+  return (
+    <Box>
+      <Alert severity={tieneDeuda ? 'error' : 'success'} sx={{ mb: 2 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          {resultado.vehiculo.patente} â€” {resultado.vehiculo.marca}{' '}
+          {resultado.vehiculo.modelo}
+        </Typography>
+        <Typography variant="body2">
+          {tieneDeuda
+            ? `Registra ${resultado.cantidadActasImpagas} acta(s) impaga(s) exigible(s).`
+            : 'El vehÃ­culo no registra deuda pendiente de pago.'}
+        </Typography>
+      </Alert>
+
+      <Box sx={{ mb: 2, px: 0.5 }}>
+        <FilaResumenMonto
+          etiqueta="Deuda Total Exigible"
+          monto={resultado.deudaTotal}
+          esTotal
+          colorMonto={tieneDeuda ? 'error.main' : 'success.main'}
+        />
+      </Box>
+
+      {resultado.actasDetalle && resultado.actasDetalle.length > 0 && (
+        <>
+          <Divider sx={{ mb: 1.5 }} />
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700 }}>NÂ° Acta</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Estado</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  Monto
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {resultado.actasDetalle.map((acta) => (
+                <TableRow key={acta.id}>
+                  <TableCell>{acta.numeroActa}</TableCell>
+                  <TableCell>
+                    <EstadoInfraccionChip estado={acta.estado as InfraccionEstado} />
+                  </TableCell>
+                  <TableCell align="right">{formatearMoneda(acta.monto)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </>
+      )}
+    </Box>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\reportes\ReporteDeudaPatente.tsx
+=========================================
+import { useState, type SubmitEvent } from 'react';
+import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
+import axios from 'axios';
+import api from '../../services/api';
+import type { IDeudaPatenteResponse } from '../../types';
+import { DeudaPatenteResultado } from './DeudaPatenteResultado';
+
+export function ReporteDeudaPatente() {
+  const [patente, setPatente] = useState('');
+  const [resultado, setResultado] = useState<IDeudaPatenteResponse | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleBuscar = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!patente.trim()) return;
+
+    setLoading(true);
+    setError('');
+    setResultado(null);
+
+    try {
+      const dominio = patente.trim().toUpperCase();
+      const { data } = await api.get<IDeudaPatenteResponse>(
+        `/panel/deuda/patente/${encodeURIComponent(dominio)}`
+      );
+      setResultado(data);
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError(err) && err.response?.data?.error
+          ? err.response.data.error
+          : 'VehÃ­culo no encontrado con esa patente.';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Paper sx={{ p: 3, height: '100%' }}>
+      <Typography variant="h6" gutterBottom>
+        Deuda por Patente de VehÃ­culo
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        ConsultÃ¡ el total exigible de actas impagas asociadas a un dominio.
+      </Typography>
+
+      <Box component="form" onSubmit={handleBuscar} sx={{ display: 'flex', gap: 1, mb: 2 }}>
+        <TextField
+          size="small"
+          fullWidth
+          label="Dominio (ej. AA123BB)"
+          value={patente}
+          onChange={(e) => setPatente(e.target.value.toUpperCase())}
+        />
+        <Button
+          type="submit"
+          variant="contained"
+          startIcon={<SearchIcon />}
+          disabled={loading || !patente.trim()}
+        >
+          {loading ? 'Buscando...' : 'Consultar'}
+        </Button>
+      </Box>
+
+      {error && <Alert severity="warning">{error}</Alert>}
+      {resultado && <DeudaPatenteResultado resultado={resultado} />}
+    </Paper>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\components\reportes\ReporteDeudaTitular.tsx
+=========================================
+import { useState, type SubmitEvent } from 'react';
+import {Alert,Box,Button,MenuItem, Paper,TextField,Typography} from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
+import axios from 'axios';
+import api from '../../services/api';
+import type { IDeudaTitularResponse, ITitular } from '../../types';
+import { FilaResumenMonto } from '../common/FilaResumenMonto';
+
+export function ReporteDeudaTitular() {
+  const [busqueda, setBusqueda] = useState('');
+  const [titulares, setTitulares] = useState<ITitular[]>([]);
+  const [titularSeleccionadoId, setTitularSeleccionadoId] = useState('');
+  const [resultado, setResultado] = useState<IDeudaTitularResponse | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const consultarDeuda = async (id: string) => {
+    setLoading(true);
+    setError('');
+    setResultado(null);
+    try {
+      const { data } = await api.get<IDeudaTitularResponse>(
+        `/panel/deuda/titular/${encodeURIComponent(id)}`
+      );
+      setResultado(data);
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError(err) && err.response?.data?.error
+          ? err.response.data.error
+          : 'No se pudo consultar la deuda del titular.';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBuscar = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!busqueda.trim()) return;
+
+    setLoading(true);
+    setError('');
+    setResultado(null);
+    setTitulares([]);
+    setTitularSeleccionadoId('');
+
+    try {
+      const { data } = await api.get<ITitular[]>('/titulares', {
+        params: { busqueda: busqueda.trim() },
+      });
+
+      if (data.length === 0) {
+        setError('No se encontraron titulares con ese DNI, CUIT o nombre.');
+        setLoading(false);
+        return;
+      }
+      setTitulares(data);
+      setTitularSeleccionadoId(data[0]._id);
+      await consultarDeuda(data[0]._id);
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError(err) && err.response?.data?.error
+          ? err.response.data.error
+          : 'Error al buscar el titular.';
+      setError(msg);
+      setLoading(false);
+    }
+  };
+
+  const tieneDeuda = (resultado?.cantidadActasImpagas ?? 0) > 0;
+  return (
+    <Paper sx={{ p: 3, height: '100%' }}>
+      <Typography variant="h6" gutterBottom>
+        Deuda Consolidada por Titular
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        BuscÃ¡ por DNI, CUIT o apellido para sumar las infracciones impagas de todos sus vehÃ­culos.
+      </Typography>
+
+      <Box component="form" onSubmit={handleBuscar} sx={{ display: 'flex', gap: 1, mb: 2 }}>
+        <TextField
+          size="small"
+          fullWidth
+          label="DNI, CUIT o Nombre del Titular"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+        />
+        <Button
+          type="submit"
+          variant="contained"
+          startIcon={<SearchIcon />}
+          disabled={loading || !busqueda.trim()}
+        >
+          {loading ? 'Buscando...' : 'Consultar'}
+        </Button>
+      </Box>
+
+      {titulares.length > 1 && (
+        <TextField
+          select
+          size="small"
+          fullWidth
+          label="Seleccionar titular coincidente"
+          value={titularSeleccionadoId}
+          onChange={(e) => {
+            setTitularSeleccionadoId(e.target.value);
+            consultarDeuda(e.target.value);
+          }}
+          sx={{ mb: 2 }}
+        >
+          {titulares.map((t) => (
+            <MenuItem key={t._id} value={t._id}>
+              {t.nombre} {t.apellido ?? ''} â€” {t.dni ? `DNI ${t.dni}` : `CUIT ${t.cuit}`}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
+      {error && <Alert severity="warning">{error}</Alert>}
+      {resultado && (
+        <Box>
+          <Alert severity={tieneDeuda ? 'error' : 'success'} sx={{ mb: 2 }}>
+            <Typography variant="body2">
+              Actas impagas: <strong>{resultado.cantidadActasImpagas}</strong>
+              {resultado.vehiculosAsociados !== undefined &&
+                ` Â· VehÃ­culos activos: ${resultado.vehiculosAsociados}`}
+            </Typography>
+          </Alert>
+          <Box sx={{ px: 0.5 }}>
+            <FilaResumenMonto
+              etiqueta="Deuda Consolidada Total"
+              monto={resultado.deudaTotal}
+              esTotal
+              colorMonto={tieneDeuda ? 'error.main' : 'success.main'}
+            />
+          </Box>
+        </Box>
+      )}
+    </Paper>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\configs\theme.ts
+=========================================
+import { createTheme } from '@mui/material/styles';
+
+export const theme = createTheme({
+  palette: {
+    primary: {
+      main: '#1565c0', // Azul institucional
+    },
+    secondary: {
+      main: '#00838f',
+    },
+    background: {
+      default: '#f5f7fa',
+    },
+  },
+  typography: {
+    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+  },
+});
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\hooks\useAuth.tsx
+=========================================
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import api from '../services/api';
+import { getToken, getStoredUser, saveSession, clearSession } from '../services/auth';
+import type { AuthUser, IPermiso, LoginResponse, AuthContextType } from '../types';
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
+  const [catalogoPermisos, setCatalogoPermisos] = useState<IPermiso[]>([]);
+
+  const cargarCatalogoPermisos = useCallback(async () => {
+    if (!getToken()) return;
+    try {
+      const res = await api.get<IPermiso[]>('/perfiles/permisos');
+      setCatalogoPermisos(res.data);
+    } catch {
+      // Silencioso si el usuario no tiene acceso al catÃ¡logo
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarCatalogoPermisos();
+  }, [cargarCatalogoPermisos]);
+
+  const login = async (email: string, password: string) => {
+    const res = await api.post<LoginResponse>('/auth/login', { email, password });
+    const { token, user: userData } = res.data;
+    saveSession(token, userData);
+    setUser(userData);
+    await cargarCatalogoPermisos();
+  };
+
+  const logout = () => {
+    clearSession();
+    setUser(null);
+    setCatalogoPermisos([]);
+  };
+
+  const hasPermission = useCallback(
+    (codigoPermiso: string): boolean => {
+      if (!user?.permisos) return false;
+      if (user.permisos.includes(codigoPermiso)) return true;
+      const permisoObj = catalogoPermisos.find((p) => p.codigo === codigoPermiso);
+      return permisoObj ? user.permisos.includes(permisoObj._id) : false;
+    },
+    [user, catalogoPermisos]
+  );
+
+  // Traduce un ObjectId (o cÃ³digo) al nombre legible del permiso para usar en Chips
+  const getPermisoNombre = useCallback(
+    (idOrCodigo: string): string => {
+      const encontrado = catalogoPermisos.find(
+        (p) => p._id === idOrCodigo || p.codigo === idOrCodigo
+      );
+      return encontrado ? encontrado.nombre : idOrCodigo;
+    },
+    [catalogoPermisos]
+  );
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: Boolean(getToken() && user),
+        catalogoPermisos,
+        login,
+        logout,
+        hasPermission,
+        getPermisoNombre,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth debe usarse dentro de AuthProvider');
+  return ctx;
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\hooks\useFetch.ts
+=========================================
+import { useCallback, useEffect, useState } from 'react';
+import axios from 'axios';
+
+export function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const recargar = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const resultado = await fetcher();
+      setData(resultado);
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError(err) && err.response?.data?.error
+          ? err.response.data.error
+          : 'Error al obtener los datos solicitados.';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, deps);
+
+  useEffect(() => {
+    recargar();
+  }, [recargar]);
+
+  return { data, loading, error, setError, recargar };
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\hooks\useInfraccionDetalle.ts
+=========================================
+import { useState } from 'react';
+import axios from 'axios';
+import type { IInfraccionPopulada } from '../types';
+import { anularInfraccion,obtenerInfraccionPorId,registrarDescargoInfraccion} from '../services/infracciones';
+import { useFetch } from './useFetch';
+
+const extraerError = (err: unknown, fallback: string) =>
+  axios.isAxiosError(err) && err.response?.data?.error
+    ? err.response.data.error
+    : fallback;
+
+export function useInfraccionDetalle(id: string | undefined) {
+  const { data: acta,loading,error,setError,recargar} = useFetch<IInfraccionPopulada | null>
+  (
+    () => (id ? obtenerInfraccionPorId(id) : Promise.resolve(null)),
+    [id]
+  );
+
+  const [procesando, setProcesando] = useState(false);
+  const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+
+  const registrarDescargo = async (motivoDescargo: string): Promise<boolean> => {
+    if (!id) return false;
+    setProcesando(true);
+    setError(null);
+    try {
+      const res = await registrarDescargoInfraccion(id, motivoDescargo);
+      setMensajeExito(res.message);
+      await recargar();
+      return true;
+    } catch (err) {
+      setError(extraerError(err, 'Error al registrar el descargo.'));
+      return false;
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const anular = async (motivo: string): Promise<boolean> => {
+    if (!id) return false;
+    setProcesando(true);
+    setError(null);
+    try {
+      const res = await anularInfraccion(id, motivo);
+      setMensajeExito(res.message);
+      await recargar();
+      return true;
+    } catch (err) {
+      setError(extraerError(err, 'Error al anular el acta.'));
+      return false;
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  return {
+    acta,loading,procesando,error,setError,mensajeExito,setMensajeExito,registrarDescargo,anular
+  };
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\routes\HomeRedirect.tsx
+=========================================
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+
+// Redirige al usuario a su primera pantalla permitida apenas ingresa a "/"
+export default function HomeRedirect() {
+  const { hasPermission } = useAuth();
+
+  if (hasPermission('panel:ver')) return <Navigate to="/panel" replace />;
+  if (hasPermission('infraccion:crear'))
+    return <Navigate to="/infracciones/nueva" replace />;
+  if (hasPermission('infraccion:ver'))
+    return <Navigate to="/infracciones" replace />;
+
+  return <Navigate to="/sin-acceso" replace />;
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\routes\InfraccionDetalle.tsx
+=========================================
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Alert, Box, Button, CircularProgress, Container, Stack } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { useAuth } from '../hooks/useAuth';
+import { useInfraccionDetalle } from '../hooks/useInfraccionDetalle';
+import { ActaDetalleCard } from '../components/Infracciones/ActaDetalleCard';
+import { ActaAccionDialog } from '../components/Infracciones/ActaAccionDialog';
+
+export function InfraccionDetalle() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const { acta,loading,procesando,error,setError,mensajeExito,setMensajeExito,registrarDescargo,anular
+  } = useInfraccionDetalle(id);
+  const [modalActivo, setModalActivo] = useState<'descargo' | 'anular' | null>(null);
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (!acta) {
+    return (
+      <Container maxWidth="md" sx={{ py: 3 }}>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error || 'Acta no encontrada.'}
+        </Alert>
+        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/infracciones')}>
+          Volver al Listado
+        </Button>
+      </Container>
+    );
+  }
+
+  return (
+    <Container maxWidth="md" sx={{ py: 3 }}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 3 }}>
+        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/infracciones')}>
+          Volver al Listado
+        </Button>       
+      </Stack>
+
+      {mensajeExito && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMensajeExito(null)}>
+          {mensajeExito}
+        </Alert>
+      )}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
+
+      <ActaDetalleCard
+        acta={acta}
+        puedeDescargo={hasPermission('infraccion:descargo')}
+        puedeAnular={hasPermission('infraccion:anular')}
+        onAbrirDescargo={() => setModalActivo('descargo')}
+        onAbrirAnular={() => setModalActivo('anular')}
+      />
+
+      <ActaAccionDialog
+        open={modalActivo === 'descargo'}
+        titulo="Registrar Descargo del Titular"
+        etiquetaCampo="Fundamento / Motivo del descargo *"
+        textoBotonConfirmar="Guardar Descargo"
+        colorBoton="secondary"
+        loading={procesando}
+        onClose={() => setModalActivo(null)}
+        onConfirmar={async (motivo) => {
+          if (await registrarDescargo(motivo)) setModalActivo(null);
+        }}
+      />
+
+      <ActaAccionDialog
+        open={modalActivo === 'anular'}
+        titulo="Anular Acta de InfracciÃ³n"
+        etiquetaCampo="Motivo administrativo de anulaciÃ³n *"
+        textoBotonConfirmar="Confirmar AnulaciÃ³n"
+        colorBoton="error"
+        loading={procesando}
+        onClose={() => setModalActivo(null)}
+        onConfirmar={async (motivo) => {
+          if (await anular(motivo)) setModalActivo(null);
+        }}
+      />
+    </Container>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\routes\InfraccionesList.tsx
+=========================================
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {Alert, Box,Button,CircularProgress,Container,IconButton,MenuItem,Paper, Stack,TextField,Typography} from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
+import ClearIcon from '@mui/icons-material/Clear';
+import FilterAltOffIcon from '@mui/icons-material/FilterAltOff';
+import axios from 'axios';
+import type { IInfraccionPopulada, InfraccionEstado } from '../types';
+import { listarInfracciones } from '../services/infracciones';
+import { InfraccionesTabla } from '../components/Infracciones/InfraccionesTabla';
+
+export function InfraccionesList() {
+  const navigate = useNavigate();
+  const [actas, setActas] = useState<IInfraccionPopulada[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [estadoFiltro, setEstadoFiltro] = useState<InfraccionEstado | ''>('');
+  const [busquedaTexto, setBusquedaTexto] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    const cargarActas = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await listarInfracciones({ estado: estadoFiltro });
+        if (activo) setActas(data);
+      } catch (err: unknown) {
+        if (activo) {
+          const msg =
+            axios.isAxiosError(err) && err.response?.data?.error
+              ? err.response.data.error
+              : 'Error al cargar el listado de infracciones.';
+          setError(msg);
+        }
+      } finally {
+        if (activo) setLoading(false);
+      }
+    };
+
+    cargarActas();
+    return () => {
+      activo = false;
+    };
+  }, [estadoFiltro]);
+
+  // Filtro en memoria por patente, NÂ° de acta o falta
+  const actasFiltradas = useMemo(() => {
+    const termino = busquedaTexto.trim().toLowerCase();
+    if (!termino) return actas;
+
+    return actas.filter(
+      (a) =>
+        a.numeroActa.toLowerCase().includes(termino) ||
+        a.tipoFalta.toLowerCase().includes(termino) ||
+        (a.vehiculo?.patente && a.vehiculo.patente.toLowerCase().includes(termino))
+    );
+  }, [actas, busquedaTexto]);
+
+  const hayFiltrosActivos = Boolean(estadoFiltro || busquedaTexto.trim());
+
+  const handleLimpiarFiltros = () => {
+    setEstadoFiltro('');
+    setBusquedaTexto('');
+  };
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700 }}>
+          GestiÃ³n de Actas de InfracciÃ³n
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Haga doble clic sobre una fila para abrir el detalle completo, gestionar descargos o anular.
+        </Typography>
+      </Box>
+
+      {/* Barra de filtros unificada */}
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{ alignItems: { sm: 'center' } }}
+        >
+          <TextField
+            size="small"
+            fullWidth
+            label="Buscar acta"
+            placeholder="Filtrar por patente, NÂ° de acta o tipo de falta..."
+            value={busquedaTexto}
+            onChange={(e) => setBusquedaTexto(e.target.value)}
+            slotProps={{
+              input: {
+                startAdornment: <SearchIcon color="action" sx={{ mr: 1 }} />,
+                endAdornment: busquedaTexto ? (
+                  <IconButton
+                    size="small"
+                    aria-label="Limpiar bÃºsqueda"
+                    onClick={() => setBusquedaTexto('')}
+                  >
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                ) : null,
+              },
+            }}
+            sx={{ flex: 1 }}
+          />
+
+          <TextField
+            select
+            size="small"
+            label="Estado"
+            value={estadoFiltro}
+            onChange={(e) => setEstadoFiltro(e.target.value as InfraccionEstado | '')}
+            sx={{ minWidth: { xs: '100%', sm: 200 } }}
+          >
+            <MenuItem value="">Todos los estados</MenuItem>
+            <MenuItem value="pendiente">Pendiente</MenuItem>
+            <MenuItem value="notificada">Notificada</MenuItem>
+            <MenuItem value="en descargo">En descargo</MenuItem>
+            <MenuItem value="pagada">Pagada</MenuItem>
+            <MenuItem value="anulada">Anulada</MenuItem>
+          </TextField>
+
+          {hayFiltrosActivos && (
+            <Button
+              variant="text"
+              color="secondary"
+              startIcon={<FilterAltOffIcon />}
+              onClick={handleLimpiarFiltros}
+              sx={{ whiteSpace: 'nowrap' }}
+            >
+              Limpiar
+            </Button>
+          )}
+        </Stack>
+
+        {!loading && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', mt: 1.5 }}
+          >
+            Mostrando {actasFiltradas.length} de {actas.length} acta(s)
+          </Typography>
+        )}
+      </Paper>
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <InfraccionesTabla
+          actas={actasFiltradas}
+          onSeleccionarActa={(id) => navigate(`/infracciones/${id}`)}
+        />
+      )}
+    </Container>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\routes\Login.tsx
+=========================================
+import { useState, FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Container,
+  Paper,
+  TextField,
+  Typography,
+} from '@mui/material';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import { useAuth } from '../hooks/useAuth';
+
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  // Maneja el envÃ­o del formulario e intenta autenticar contra la API
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      await login(email, password);
+      navigate('/', { replace: true }); // Redirige a la ruta raÃ­z para evaluar permisos
+    } catch (err: any) {
+      setError(
+        err.response?.data?.error ||
+          'Credenciales invÃ¡lidas o error de conexiÃ³n'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Container component="main" maxWidth="xs">
+      <Box
+        sx={{
+          mt: 10,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+        }}
+      >
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          <Avatar sx={{ m: 1, bgcolor: 'primary.main' }}>
+            <LockOutlinedIcon />
+          </Avatar>
+          <Typography component="h1" variant="h5" gutterBottom>
+            Iniciar SesiÃ³n
+          </Typography>
+
+          {/* Muestra alerta roja si fallÃ³ el inicio de sesiÃ³n */}
+          {error && (
+            <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+
+          {/* Formulario controlado de credenciales */}
+          <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              label="Correo electrÃ³nico"
+              type="email"
+              autoComplete="email"
+              autoFocus
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              label="ContraseÃ±a"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <Button
+              type="submit"
+              fullWidth
+              variant="contained"
+              disabled={loading}
+              sx={{ mt: 3, mb: 1 }}
+            >
+              {loading ? 'Ingresando...' : 'Ingresar'}
+            </Button>
+          </Box>
+        </Paper>
+      </Box>
+    </Container>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\routes\NuevaInfraccion.tsx
+=========================================
+import { useEffect, useState } from 'react';
+import { Box, Container, Typography } from '@mui/material';
+import axios from 'axios';
+import type {IInfraccion,INuevaInfraccion,ITipoFalta,IVehiculoPorPatente} from '../types';
+import { buscarVehiculoPorPatente,crearInfraccion,obtenerTiposFalta} from '../services/infracciones';
+import { VehiculoPatenteLookup } from '../components/Infracciones/VehiculoPatenteLookup';
+import { ActaForm } from '../components/Infracciones/ActaForm';
+import { ActaConfirmacionCard } from '../components/Infracciones/ActaConfirmacionCard';
+
+export function NuevaInfraccion() {
+  const [tiposFalta, setTiposFalta] = useState<ITipoFalta[]>([]);
+  const [loadingFaltas, setLoadingFaltas] = useState(false);
+
+  const [vehiculo, setVehiculo] = useState<IVehiculoPorPatente | null>(null);
+  const [loadingVehiculo, setLoadingVehiculo] = useState(false);
+  const [errorVehiculo, setErrorVehiculo] = useState<string | null>(null);
+
+  const [submittingActa, setSubmittingActa] = useState(false);
+  const [errorActa, setErrorActa] = useState<string | null>(null);
+  const [actaCreada, setActaCreada] = useState<IInfraccion | null>(null);
+
+  // Carga inicial  de faltas al montar el componente
+  useEffect(() => {
+    let activo = true;
+    const cargarCatalogo = async () => {
+      setLoadingFaltas(true);
+      try {
+        const lista = await obtenerTiposFalta();
+        if (activo) {
+          setTiposFalta(lista);
+        }
+      } finally {
+        if (activo) {
+          setLoadingFaltas(false);
+        }
+      }
+    };
+    cargarCatalogo();
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const handleBuscarPatente = async (patente: string) => {
+    setLoadingVehiculo(true);
+    setErrorVehiculo(null);
+    setVehiculo(null);
+    setActaCreada(null);
+
+    try {
+      const data = await buscarVehiculoPorPatente(patente);
+      setVehiculo(data);
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError(err) && err.response?.data?.error
+          ? err.response.data.error
+          : 'No se encontrÃ³ ningÃºn vehÃ­culo registrado con esa patente.';
+      setErrorVehiculo(msg);
+    } finally {
+      setLoadingVehiculo(false);
+    }
+  };
+
+  const handleLimpiarVehiculo = () => {
+    setVehiculo(null);
+    setErrorVehiculo(null);
+    setErrorActa(null);
+    setActaCreada(null);
+  };
+
+  const handleCrearActa = async (datos: INuevaInfraccion) => {
+    setSubmittingActa(true);
+    setErrorActa(null);
+
+    try {
+      const response = await crearInfraccion(datos);
+      setActaCreada(response.infraccion);
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError(err) && err.response?.data?.error
+          ? err.response.data.error
+          : 'OcurriÃ³ un error al intentar labrar el acta de infracciÃ³n.';
+      setErrorActa(msg);
+    } finally {
+      setSubmittingActa(false);
+    }
+  };
+
+  return (
+    <Container maxWidth="md" sx={{ py: 3 }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700 }}>
+          Labrar Acta de InfracciÃ³n
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Busque el dominio del vehÃ­culo infractor y seleccione la falta constatada.
+        </Typography>
+      </Box>
+
+      {actaCreada && vehiculo ? (
+        <ActaConfirmacionCard
+          acta={actaCreada}
+          vehiculo={vehiculo}
+          onNuevaActa={handleLimpiarVehiculo}
+        />
+      ) : (
+        <>
+          <VehiculoPatenteLookup
+            vehiculoSeleccionado={vehiculo}
+            loading={loadingVehiculo}
+            error={errorVehiculo}
+            onBuscar={handleBuscarPatente}
+            onLimpiar={handleLimpiarVehiculo}
+          />
+
+          {vehiculo && (
+            <ActaForm
+              vehiculoId={vehiculo._id}
+              tiposFalta={tiposFalta}
+              loadingFaltas={loadingFaltas}
+              submitting={submittingActa}
+              error={errorActa}
+              onSubmit={handleCrearActa}
+            />
+          )}
+        </>
+      )}
+    </Container>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\routes\Panel.tsx
+=========================================
+import { useState, useEffect, useMemo } from 'react';
+import { Alert, Box, CircularProgress, Grid, Typography } from '@mui/material';
+import api from '../services/api';
+import type { IPanelMetricasResponse } from '../types';
+import { PanelKpiCards } from '../components/panel/PanelKpiCards';
+import { PanelEstadosTabla } from '../components/panel/PanelEstadosTabla';
+import { PanelRecaudacionMedios } from '../components/panel/PanelRecaudacionMedios';
+import { PanelRankings } from '../components/panel/PanelRankings';
+
+export default function Panel() {
+  const [metricas, setMetricas] = useState<IPanelMetricasResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    async function cargarTotalesSistema() {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await api.get<IPanelMetricasResponse>('/panel/metricas');
+        setMetricas(res.data);
+      } catch (err: any) {
+        setError(err.response?.data?.error || 'No se pudieron cargar las mÃ©tricas del sistema');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    cargarTotalesSistema();
+  }, []);
+
+  const kpis = useMemo(() => {
+    const actasPorEstado = metricas?.actasPorEstado ?? [];
+    const totalActas = actasPorEstado.reduce((acc, item) => acc + item.cantidad, 0);
+    const montoTotalEmitido = actasPorEstado
+      .filter((item) => item._id !== 'anulada')
+      .reduce((acc, item) => acc + item.totalMonto, 0);
+
+    const exigibles = actasPorEstado.filter((item) =>
+      ['pendiente', 'notificada', 'en descargo'].includes(item._id)
+    );
+    const cantidadExigibles = exigibles.reduce((acc, item) => acc + item.cantidad, 0);
+    const montoExigible = exigibles.reduce((acc, item) => acc + item.totalMonto, 0);
+
+    const totalRecaudado = metricas?.recaudacion?.totalRecaudado ?? 0;
+    const tasaRecupero =
+      montoTotalEmitido > 0 ? Math.round((totalRecaudado / montoTotalEmitido) * 100) : 0;
+
+    return { totalRecaudado, montoExigible, cantidadExigibles, totalActas, tasaRecupero };
+  }, [metricas]);
+
+  return (
+    <Box>
+     
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
+
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <>
+          <PanelKpiCards {...kpis} />
+
+          <Grid container spacing={3} sx={{ mb: 3 }}>
+            <Grid size={{ xs: 12, md: 7 }}>
+              <PanelEstadosTabla actasPorEstado={metricas?.actasPorEstado ?? []} />
+            </Grid>
+            <Grid size={{ xs: 12, md: 5 }}>
+              <PanelRecaudacionMedios
+                recaudadoTarjeta={metricas?.recaudacion?.recaudadoTarjeta ?? 0}
+                recaudadoBilletera={metricas?.recaudacion?.recaudadoBilletera ?? 0}
+                totalRecaudado={kpis.totalRecaudado}
+              />
+            </Grid>
+          </Grid>
+
+          <PanelRankings
+            topFaltas={metricas?.estadisticas?.topFaltas ?? []}
+            zonasCriticas={metricas?.estadisticas?.zonasCriticas ?? []}
+          />
+        </>
+      )}
+    </Box>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\routes\Reportes.tsx
+=========================================
+import { Box, Grid, Typography } from '@mui/material';
+import { ReporteDeudaPatente } from '../components/reportes/ReporteDeudaPatente';
+import { ReporteDeudaTitular } from '../components/reportes/ReporteDeudaTitular';
+
+export default function Reportes() {
+  return (
+    <Box>
+      <Typography variant="h4" sx={{ fontWeight: 700 }} gutterBottom>
+        Reportes y Consultas
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        Consultas especÃ­ficas de cuenta corriente, deuda exigible por patente y consolidado por titular.
+      </Typography>
+
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <ReporteDeudaPatente />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <ReporteDeudaTitular />
+        </Grid>
+      </Grid>
+    </Box>
+  );
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\services\api.ts
+=========================================
+import axios from 'axios';
+import { getToken, clearSession } from './auth';
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000',
+});
+
+api.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      clearSession();
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\services\auth.ts
+=========================================
+import type { AuthUser } from '../types';
+
+const TOKEN_KEY = 'auth_token';
+const USER_KEY = 'auth_user';
+
+export function saveSession(token: string, user: AuthUser): void {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function getStoredUser(): AuthUser | null {
+  const raw = localStorage.getItem(USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSession(): void {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\services\infracciones.ts
+=========================================
+import api from './api';
+import type {IInfraccion,IInfraccionPopulada,INuevaInfraccion,ITipoFalta,IVehiculoPorPatente,InfraccionEstado} from '../types';
+
+export const buscarVehiculoPorPatente = async (patente: string): 
+Promise<IVehiculoPorPatente> => 
+{
+  const patenteNormalizada = patente.trim().toUpperCase();
+  const { data } = await api.get<IVehiculoPorPatente>(
+    `/vehiculos/patente/${encodeURIComponent(patenteNormalizada)}`
+  );
+  return data;
+};
+
+export const obtenerTiposFalta = async (): 
+Promise<ITipoFalta[]> => {
+    const { data } = await api.get<ITipoFalta[]>('/infracciones/tipos-falta');
+    return data;
+};
+
+export const crearInfraccion = async (datos: INuevaInfraccion): 
+Promise<{ message: string; infraccion: IInfraccion }> => 
+{
+  const { data } = await api.post<{ message: string; infraccion: IInfraccion }>(
+    '/infracciones',
+    datos
+  );
+  return data;
+};
+
+export const listarInfracciones = async (filtros?: {estado?: InfraccionEstado | '';}): 
+Promise<IInfraccionPopulada[]> => 
+{
+  const params: Record<string, string> = {};
+  if (filtros?.estado) params.estado = filtros.estado;
+  const { data } = await api.get<IInfraccionPopulada[]>('/infracciones', { params });
+  return data;
+};
+
+export const obtenerInfraccionPorId = async (id: string): 
+Promise<IInfraccionPopulada> => 
+{
+  const { data } = await api.get<IInfraccionPopulada>(`/infracciones/${id}`);
+  return data;
+};
+
+export const buscarInfraccionPorCodigoBarras = async (codigo: string): 
+Promise<IInfraccionPopulada> => 
+{
+  const { data } = await api.get<IInfraccionPopulada>(
+    `/infracciones/codigo/${encodeURIComponent(codigo.trim())}`
+  );
+  return data;
+};
+
+export const registrarDescargoInfraccion = async (id: string,motivoDescargo: string): 
+Promise<{ message: string; infraccion: IInfraccion }> =>
+ {
+  const { data } = await api.put<{ message: string; infraccion: IInfraccion }>(
+    `/infracciones/${id}/descargo`,
+    { motivoDescargo }
+  );
+  return data;
+};
+
+export const anularInfraccion = async (id: string, motivo: string): 
+Promise<{ message: string; infraccion: IInfraccion }> => {
+  const { data } = await api.put<{ message: string; infraccion: IInfraccion }>(
+    `/infracciones/${id}/anular`,
+    { motivo }
+  );
+  return data;
+};
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\utils\exportarBoletaPdf.ts
+=========================================
+import html2pdf from 'html2pdf.js';
+import { jsPDF } from 'jspdf';
+import JsBarcode from 'jsbarcode';
+import type { IInfraccionPopulada } from '../types';
+import { formatearFechaHora, formatearMoneda } from './formatters';
+
+// 1. Exportar capturando un elemento del DOM (usado en ActaDetalleCard y ActaConfirmacionCard)
+export const descargarBoletaPdf = async (
+  elemento: HTMLElement,
+  nombreArchivo: string
+) => {
+  const opciones = {
+    margin: 10,
+    filename: `${nombreArchivo}.pdf`,
+    image: { type: 'jpeg' as const, quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: {
+      unit: 'mm' as const,
+      format: 'a4' as const,
+      orientation: 'portrait' as const,
+    },
+  };
+
+  await html2pdf().set(opciones).from(elemento).save();
+};
+
+// 2. Exportar directamente desde los datos del acta (usado en InfraccionesTabla)
+export const descargarBoletaDesdeDatosPdf = (acta: IInfraccionPopulada) => {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+  doc.setDrawColor(180);
+  doc.rect(14, 14, 182, 130);
+
+  doc.setFontSize(10);
+  doc.setTextColor(100);
+  doc.text('MUNICIPALIDAD â€” DIRECCIÃ“N DE TRÃNSITO Y SEGURIDAD VIAL', 20, 24);
+
+  doc.setFontSize(16);
+  doc.setTextColor(20);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`ACTA DE COMPROBACIÃ“N: ${acta.numeroActa}`, 20, 33);
+
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Estado: ${acta.estado.toUpperCase()}`, 155, 33);
+
+  doc.line(20, 38, 190, 38);
+
+  const vehiculoTexto = acta.vehiculo
+    ? `${acta.vehiculo.patente} â€” ${acta.vehiculo.marca} ${acta.vehiculo.modelo}`
+    : 'No disponible';
+
+  const inspectorTexto = acta.inspector
+    ? `${acta.inspector.nombre} (${acta.inspector.email})`
+    : 'No registrado';
+
+  doc.setFontSize(11);
+  doc.text(`VehÃ­culo Infractor: ${vehiculoTexto}`, 20, 48);
+  doc.text(`Fecha y Hora: ${formatearFechaHora(acta.fechaHora)}`, 20, 56);
+  doc.text(`Falta Constatada: ${acta.tipoFalta}`, 20, 64);
+  doc.text(`Lugar / IntersecciÃ³n: ${acta.lugar}`, 20, 72);
+  doc.text(`Inspector Actuante: ${inspectorTexto}`, 20, 80);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text(`IMPORTE DETERMINADO: ${formatearMoneda(acta.monto)}`, 20, 92);
+
+  // Generar cÃ³digo de barras Ã³ptico en un canvas temporal
+  const canvas = document.createElement('canvas');
+  JsBarcode(canvas, acta.codigoBarras, {
+    format: 'CODE128',
+    width: 2,
+    height: 50,
+    displayValue: true,
+    fontSize: 14,
+    margin: 4,
+  });
+
+  doc.addImage(canvas.toDataURL('image/png'), 'PNG', 20, 100, 110, 26);
+  doc.save(`${acta.numeroActa}.pdf`);
+};
+
+=========================================
+ARCHIVO: C:\Users\Ivo\Desktop\Sistema de gestion de infrecciones de TM\FrontEnd_TpInfracciones\src\utils\formatters.ts
+=========================================
+export function formatearMoneda(monto: number): string {
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: 2,
+  }).format(monto);
+}
+
+export function formatearFechaHora(fechaIso: string | Date): string {
+  if (!fechaIso) return '-';
+  const fecha = typeof fechaIso === 'string' ? new Date(fechaIso) : fechaIso;
+
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour12: false,
+  }).format(fecha);
+}
+

@@ -1,51 +1,27 @@
-import { useEffect, useMemo, useState, type SubmitEvent } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {Alert,Box,Button,CircularProgress,Container,MenuItem,Paper,Stack,TextField,Typography} from '@mui/material';
+import { Alert,Box,Button,CircularProgress,Container,IconButton,MenuItem,Paper,Stack,TextField,Typography} from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
-import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
-import axios from 'axios';
+import ClearIcon from '@mui/icons-material/Clear';
+import FilterAltOffIcon from '@mui/icons-material/FilterAltOff';
 import type { IInfraccionPopulada, InfraccionEstado } from '../types';
-import { buscarInfraccionPorCodigoBarras,listarInfracciones} from '../services/infracciones';
+import { listarInfracciones } from '../services/infracciones';
+import { useFetch } from '../hooks/useFetch';
 import { InfraccionesTabla } from '../components/Infracciones/InfraccionesTabla';
 
 export function InfraccionesList() {
   const navigate = useNavigate();
-  const [actas, setActas] = useState<IInfraccionPopulada[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [estadoFiltro, setEstadoFiltro] = useState<InfraccionEstado | ''>('');
   const [busquedaTexto, setBusquedaTexto] = useState('');
-  const [codigoBarras, setCodigoBarras] = useState('');
-  const [buscandoCodigo, setBuscandoCodigo] = useState(false);
 
-  useEffect(() => {
-    let activo = true;
-    const cargarActas = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await listarInfracciones({ estado: estadoFiltro });
-        if (activo) setActas(data);
-      } catch (err: unknown) {
-        if (activo) {
-          const msg =
-            axios.isAxiosError(err) && err.response?.data?.error
-              ? err.response.data.error
-              : 'Error al cargar el listado de infracciones.';
-          setError(msg);
-        }
-      } finally {
-        if (activo) setLoading(false);
-      }
-    };
+  const { data, loading, error } = useFetch<IInfraccionPopulada[]>(
+    () => listarInfracciones({ estado: estadoFiltro }),
+    [estadoFiltro]
+  );
 
-    cargarActas();
-    return () => {
-      activo = false;
-    };
-  }, [estadoFiltro]);
+  const actas = data ?? [];
 
-  // Filtro  en memoria por patente, N° de acta o falta
+  // Filtro en memoria por patente, N° de acta o falta
   const actasFiltradas = useMemo(() => {
     const termino = busquedaTexto.trim().toLowerCase();
     if (!termino) return actas;
@@ -58,24 +34,16 @@ export function InfraccionesList() {
     );
   }, [actas, busquedaTexto]);
 
-  const handleBuscarCodigoBarras = async (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!codigoBarras.trim()) return;
+  const handleSeleccionarActa = useCallback(
+    (id: string) => navigate(`/infracciones/${id}`),
+    [navigate]
+  );
 
-    setBuscandoCodigo(true);
-    setError(null);
-    try {
-      const acta = await buscarInfraccionPorCodigoBarras(codigoBarras);
-      navigate(`/infracciones/${acta._id}`);
-    } catch (err: unknown) {
-      const msg =
-        axios.isAxiosError(err) && err.response?.data?.error
-          ? err.response.data.error
-          : 'No se encontró ningún acta con ese código de barras.';
-      setError(msg);
-    } finally {
-      setBuscandoCodigo(false);
-    }
+  const hayFiltrosActivos = Boolean(estadoFiltro || busquedaTexto.trim());
+
+  const handleLimpiarFiltros = () => {
+    setEstadoFiltro('');
+    setBusquedaTexto('');
   };
 
   return (
@@ -88,65 +56,67 @@ export function InfraccionesList() {
           Haga doble clic sobre una fila para abrir el detalle completo, gestionar descargos o anular.
         </Typography>
       </Box>
-
-      {/* Barra de filtros y escáner óptico */}
+      {/* Barra de filtros unificada */}
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack
-          direction={{ xs: 'column', md: 'row' }}
+          direction={{ xs: 'column', sm: 'row' }}
           spacing={2}
-          sx={{ justifyContent: 'space-between', alignItems: { md: 'center' } }}
-        >
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flex: 1 }}>
-            <TextField
-              select
-              size="small"
-              label="Estado"
-              value={estadoFiltro}
-              onChange={(e) => setEstadoFiltro(e.target.value as InfraccionEstado | '')}
-              sx={{ minWidth: 180 }}
-            >
-              <MenuItem value="">Todos los estados</MenuItem>
-              <MenuItem value="pendiente">Pendiente</MenuItem>
-              <MenuItem value="notificada">Notificada</MenuItem>
-              <MenuItem value="en descargo">En descargo</MenuItem>
-              <MenuItem value="pagada">Pagada</MenuItem>
-              <MenuItem value="anulada">Anulada</MenuItem>
-            </TextField>
-
-            <TextField
-              size="small"
-              label="Filtrar por Patente, N° Acta o Falta"
-              value={busquedaTexto}
-              onChange={(e) => setBusquedaTexto(e.target.value)}
-              slotProps={{
-                input: { startAdornment: <SearchIcon color="action" sx={{ mr: 1 }} /> },
-              }}
-              sx={{ minWidth: 280 }}
-            />
-          </Stack>
-
-          <Box
-            component="form"
-            onSubmit={handleBuscarCodigoBarras}
-            sx={{ display: 'flex', gap: 1 }}
-          >
-            <TextField
-              size="small"
-              label="Código de Barras"
-              placeholder="Escanear o ingresar..."
-              value={codigoBarras}
-              onChange={(e) => setCodigoBarras(e.target.value)}
-            />
+          sx={{ alignItems: { sm: 'center' } }}>
+          <TextField
+            size="small"
+            fullWidth
+            label="Buscar acta"
+            placeholder="Filtrar por patente, N° de acta o tipo de falta..."
+            value={busquedaTexto}
+            onChange={(e) => setBusquedaTexto(e.target.value)}
+            slotProps={{
+              input: {
+                startAdornment: <SearchIcon color="action" sx={{ mr: 1 }} />,
+                endAdornment: busquedaTexto ? (
+                  <IconButton
+                    size="small"
+                    aria-label="Limpiar búsqueda"
+                    onClick={() => setBusquedaTexto('')} >
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                ) : null,
+              },
+            }}
+            sx={{ flex: 1 }} />
+          <TextField
+            select
+            size="small"
+            label="Estado"
+            value={estadoFiltro}
+            onChange={(e) => setEstadoFiltro(e.target.value as InfraccionEstado | '')}
+            sx={{ minWidth: { xs: '100%', sm: 200 } }}          >
+            <MenuItem value="">Todos los estados</MenuItem>
+            <MenuItem value="pendiente">Pendiente</MenuItem>
+            <MenuItem value="notificada">Notificada</MenuItem>
+            <MenuItem value="en descargo">En descargo</MenuItem>
+            <MenuItem value="pagada">Pagada</MenuItem>
+            <MenuItem value="anulada">Anulada</MenuItem>
+          </TextField>
+          {hayFiltrosActivos && (
             <Button
-              type="submit"
-              variant="outlined"
-              disabled={buscandoCodigo || !codigoBarras.trim()}
-              startIcon={<QrCodeScannerIcon />}
-            >
-              Buscar
+              variant="text"
+              color="secondary"
+              startIcon={<FilterAltOffIcon />}
+              onClick={handleLimpiarFiltros}
+              sx={{ whiteSpace: 'nowrap' }} >
+              Limpiar
             </Button>
-          </Box>
+          )}
         </Stack>
+
+        {!loading && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', mt: 1.5 }} >
+            Mostrando {actasFiltradas.length} de {actas.length} acta(s)
+          </Typography>
+        )}
       </Paper>
 
       {error && (
@@ -162,8 +132,7 @@ export function InfraccionesList() {
       ) : (
         <InfraccionesTabla
           actas={actasFiltradas}
-          onSeleccionarActa={(id) => navigate(`/infracciones/${id}`)}
-        />
+          onSeleccionarActa={handleSeleccionarActa}        />
       )}
     </Container>
   );
