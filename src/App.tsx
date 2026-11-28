@@ -12,6 +12,8 @@ import Reporte from './routes/Reportes';
 import { InfraccionesList } from './routes/InfraccionesList';
 import { NuevaInfraccion } from './routes/NuevaInfraccion';
 import { InfraccionDetalle } from './routes/InfraccionDetalle';
+import { TitularesList } from './routes/TitularesList';
+import { TitularDetalle } from './routes/TitularDetalle';
 
 const Placeholder = ({ title }: { title: string }) => (
   <Box>
@@ -77,6 +79,11 @@ export default function App() {
                 {/* Sin acceso y 404 */}
                 <Route path="/sin-acceso" element={<Placeholder title="403 - Sin permisos" />} />
                 <Route path="*" element={<Placeholder title="404 - Página no encontrada" />} />
+
+                <Route element={<RequirePermission permiso="titular:ver" />}>
+                <Route path="/titulares" element={<TitularesList />} />
+                <Route path="/titulares/:id" element={<TitularDetalle />} />
+                </Route>
               </Route>
             </Route>
           </Routes>

@@ -21,6 +21,17 @@ export type PerfilCompleto = Omit<IPerfil, 'permisos'> & {
   permisos: IPermiso[];
 };
 
+export interface IUser {
+  _id: string;
+  email: string;
+  nombre: string;
+  perfilId: string | IPerfil;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type IUsuarioResumen = Pick<IUser, '_id' | 'nombre' | 'email'>;
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -34,17 +45,6 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
-export interface IUser {
-  _id: string;
-  email: string;
-  nombre: string;
-  perfilId: string | IPerfil;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-// Contrato de datos y funciones que expone el contexto de autenticación
-
 export interface AuthContextType {
   user: AuthUser | null;
   isAuthenticated: boolean;
@@ -55,70 +55,6 @@ export interface AuthContextType {
   getPermisoNombre: (idOrCodigo: string) => string;
 }
 
-// ==========================================
-// Panel de Control y Métricas (GET /panel/metricas)
-// ==========================================
-export interface IEstadoMetrica {
-  _id: string; // 'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada'
-  cantidad: number;
-  montoAcumulado: number;
-}
-
-export interface ITopFalta {
-  _id: string; // tipoFalta
-  cantidad: number;
-  montoTotal: number;
-}
-
-export interface IZonaCritica {
-  _id: string; // lugar
-  cantidad: number;
-}
-
-export interface IPanelMetricasResponse {
-  actasPorEstado: IEstadoMetrica[];
-  recaudacion: {
-    totalRecaudado: number;
-    recaudadoTarjeta?: number;
-    recaudadoBilletera?: number;
-    cantidadTransacciones?: number;
-  };
-  estadisticas: {
-    topFaltas: ITopFalta[];
-    zonasCriticas: IZonaCritica[];
-  };
-}
-// ==========================================
-// Reportes y Consultas de Deuda
-// ==========================================
-export interface IDeudaActaDetalle {
-  id: string;
-  numeroActa: string;
-  monto: number;
-  estado: string;
-  fechaHora: string;
-}
-
-export interface IDeudaPatenteResponse {
-  vehiculo: {
-    _id: string;
-    patente: string;
-    marca: string;
-    modelo: string;
-    anio?: number;
-  };
-  deudaTotal: number;
-  cantidadActasImpagas: number;
-  actasDetalle?: IDeudaActaDetalle[];
-}
-
-export interface IDeudaTitularResponse {
-  titularId: string;
-  deudaTotal: number;
-  cantidadActasImpagas: number;
-  vehiculosAsociados?: number;
-  actas?: IDeudaActaDetalle[];
-}
 // ==========================================
 // 2. Entidad Titular
 // ==========================================
@@ -136,6 +72,8 @@ export interface ITitular {
   updatedAt?: string;
 }
 
+export type INuevoTitular = Omit<ITitular, '_id' | 'createdAt' | 'updatedAt'>;
+
 // ==========================================
 // 3. Entidad Vehículo
 // ==========================================
@@ -147,12 +85,9 @@ export interface ITitularVinculado {
 }
 
 // Subdocumento de titularidad ya populado (como lo devuelve GET /vehiculos/patente/:patente)
-export interface ITitularVinculadoDetalle  {
+export type ITitularVinculadoDetalle = Omit<ITitularVinculado, 'titular'> & {
   titular: ITitular;
-  porcentajeTitularidad: number;
-  fechaAltaRegistro: string;
-  fechaBajaRegistro?: string;
-}
+};
 
 export interface IVehiculo {
   _id: string;
@@ -165,47 +100,39 @@ export interface IVehiculo {
   updatedAt?: string;
 }
 
+export type IVehiculoResumen = Pick<IVehiculo, '_id' | 'patente' | 'marca' | 'modelo'> & {
+  anio?: number;
+};
+
 export interface IVehiculoPorPatente extends IVehiculo {
-  titularesVigentes: ITitularVinculadoDetalle [];
+  titularesVigentes: ITitularVinculadoDetalle[];
 }
+
+export type IDatosVehiculo = Pick<IVehiculo, 'marca' | 'modelo' | 'anio'>;
+
+export type INuevoVehiculo = Pick<IVehiculo, 'patente' | 'marca' | 'modelo' | 'anio'> & {
+  titulares: Array<
+    Pick<ITitularVinculado, 'titular' | 'porcentajeTitularidad'> & {
+      titular: string;
+    }
+  >;
+};
 
 // ==========================================
 // 4. Entidad Infracción
 // ==========================================
-export interface IVehiculoResumen {
-  _id: string;
-  patente: string;
-  marca: string;
-  modelo: string;
-}
-
-export interface IInspectorResumen {
-  _id: string;
-  nombre: string;
-  email: string;
-}
-
-// redefino el iinfraccion cambiando el tipo de vehiculo e inspector
-export type IInfraccionPopulada = Omit<IInfraccion, 'vehiculo' | 'inspector'> & {
-  vehiculo: IVehiculoResumen | null;
-  inspector: IInspectorResumen | null;
-};
+export type InfraccionEstado =
+  | 'pendiente'
+  | 'notificada'
+  | 'pagada'
+  | 'en descargo'
+  | 'anulada';
 
 export interface ITipoFalta {
   _id: string;
   codigo: string;
   descripcion: string;
 }
-
-export interface INuevaInfraccion {
-  vehiculo: string;
-  tipoFalta: string;
-  lugar: string;
-  fechaHora?: string;
-}
-
-export type InfraccionEstado =
-  'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada';
 
 export interface IInfraccion {
   _id: string;
@@ -225,6 +152,16 @@ export interface IInfraccion {
   updatedAt?: string;
 }
 
+export type INuevaInfraccion = Pick<IInfraccion, 'tipoFalta' | 'lugar'> &
+  Partial<Pick<IInfraccion, 'fechaHora'>> & {
+    vehiculo: string;
+  };
+
+export type IInfraccionPopulada = Omit<IInfraccion, 'vehiculo' | 'inspector'> & {
+  vehiculo: IVehiculoResumen | null;
+  inspector: IUsuarioResumen | null;
+};
+
 // ==========================================
 // 5. Entidad Pago
 // ==========================================
@@ -233,7 +170,11 @@ export type EmisorTarjeta = 'visa' | 'mastercard' | 'amex' | 'cabal' | 'otro';
 export type PagoEstado = 'completado' | 'anulado';
 export type MedioPago = 'tarjeta' | 'billetera_virtual';
 export type ProveedorBilletera =
-  'mercadopago' | 'modo' | 'uala' | 'cuenta_dni' | 'otro';
+  | 'mercadopago'
+  | 'modo'
+  | 'uala'
+  | 'cuenta_dni'
+  | 'otro';
 
 export interface IPagador {
   nombreCompleto: string;
@@ -284,8 +225,62 @@ export interface IPago {
 }
 
 // ==========================================
-// 6. Auditoria y Panel
+// 6. Panel de Control, Reportes y Auditoría
 // ==========================================
+export interface IEstadoMetrica {
+  _id: string; // 'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada'
+  cantidad: number;
+  montoAcumulado: number;
+}
+
+export interface ITopFalta {
+  _id: string; // tipoFalta
+  cantidad: number;
+  montoTotal: number;
+}
+
+export interface IZonaCritica {
+  _id: string; // lugar
+  cantidad: number;
+}
+
+export interface IPanelMetricasResponse {
+  actasPorEstado: IEstadoMetrica[];
+  recaudacion: {
+    totalRecaudado: number;
+    recaudadoTarjeta?: number;
+    recaudadoBilletera?: number;
+    cantidadTransacciones?: number;
+  };
+  estadisticas: {
+    topFaltas: ITopFalta[];
+    zonasCriticas: IZonaCritica[];
+  };
+}
+
+export interface IDeudaActaDetalle {
+  id: string;
+  numeroActa: string;
+  monto: number;
+  estado: string;
+  fechaHora: string;
+}
+
+export interface IDeudaPatenteResponse {
+  vehiculo: IVehiculoResumen;
+  deudaTotal: number;
+  cantidadActasImpagas: number;
+  actasDetalle?: IDeudaActaDetalle[];
+}
+
+export interface IDeudaTitularResponse {
+  titularId: string;
+  deudaTotal: number;
+  cantidadActasImpagas: number;
+  vehiculosAsociados?: number;
+  actas?: IDeudaActaDetalle[];
+}
+
 export type EntidadAuditable =
   | 'Usuario'
   | 'User'
@@ -295,8 +290,12 @@ export type EntidadAuditable =
   | 'Vehiculo'
   | 'Infraccion'
   | 'Pago';
+
 export type AccionAuditoria =
-  'CREACION' | 'MODIFICACION' | 'ELIMINACION' | 'CAMBIO_ESTADO';
+  | 'CREACION'
+  | 'MODIFICACION'
+  | 'ELIMINACION'
+  | 'CAMBIO_ESTADO';
 
 export interface IAuditLog {
   _id: string;
@@ -309,10 +308,4 @@ export interface IAuditLog {
   motivo?: string;
   ip?: string;
   createdAt: string;
-}
-
-export interface IDeudaResumen {
-  totalAdeudado: number;
-  cantidadActas: number;
-  infracciones: IInfraccion[];
 }
