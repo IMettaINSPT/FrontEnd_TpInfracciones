@@ -6,7 +6,7 @@ import AssessmentIcon from '@mui/icons-material/Assessment';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import AddIcon from '@mui/icons-material/Add';
 import PaymentsIcon from '@mui/icons-material/Payments';
-import PeopleIcon from '@mui/icons-material/People';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -28,7 +28,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Infracciones', to: '/infracciones', icon: <ReceiptLongIcon />, permiso: 'infraccion:ver', end: true },
   { label: 'Labrar Acta', to: '/infracciones/nueva', icon: <AddIcon />, permiso: 'infraccion:crear' },
   { label: 'Pagos / Caja', to: '/pagos', icon: <PaymentsIcon />, permiso: 'pago:ver' },
-  { label: 'Titulares y Vehículos', to: '/titulares', icon: <PeopleIcon />, permiso: 'titular:ver' },
+  { label: 'Vehículos', to: '/vehiculos', icon: <DirectionsCarIcon />, permiso: 'vehiculo:ver' },
   { label: 'Usuarios', to: '/usuarios', icon: <ManageAccountsIcon />, permiso: 'usuarios:gestionar' },
   { label: 'Perfiles y Permisos', to: '/perfiles', icon: <AdminPanelSettingsIcon />, permiso: 'perfiles:gestionar' },
 ];

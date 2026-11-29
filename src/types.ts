@@ -77,6 +77,19 @@ export type INuevoTitular = Omit<ITitular, '_id' | 'createdAt' | 'updatedAt'>;
 // ==========================================
 // 3. Entidad Vehículo
 // ==========================================
+export type VehiculoEstado = 'activo' | 'baja';
+
+export interface IDatosBajaVehiculo {
+  causalBaja: string;
+  detalleCausal: string;
+  declaraSinDeudasNiGravamenes: boolean;
+  observaciones?: string;
+  fechaBaja: string;
+  registradoPor: string | IUsuarioResumen;
+}
+
+export type IDatosBajaFormulario04 = Omit<IDatosBajaVehiculo, 'fechaBaja' | 'registradoPor'>;
+
 export interface ITitularVinculado {
   titular: string | ITitular;
   porcentajeTitularidad: number;
@@ -95,6 +108,8 @@ export interface IVehiculo {
   marca: string;
   modelo: string;
   anio: number;
+  estado: VehiculoEstado;
+  datosBaja?: IDatosBajaVehiculo;
   titulares: ITitularVinculado[];
   createdAt?: string;
   updatedAt?: string;
@@ -121,12 +136,7 @@ export type INuevoVehiculo = Pick<IVehiculo, 'patente' | 'marca' | 'modelo' | 'a
 // ==========================================
 // 4. Entidad Infracción
 // ==========================================
-export type InfraccionEstado =
-  | 'pendiente'
-  | 'notificada'
-  | 'pagada'
-  | 'en descargo'
-  | 'anulada';
+export type InfraccionEstado = 'pendiente' | 'notificada' | 'pagada' | 'en descargo' | 'anulada';
 
 export interface ITipoFalta {
   _id: string;
@@ -169,12 +179,7 @@ export type TipoTarjeta = 'credito' | 'debito';
 export type EmisorTarjeta = 'visa' | 'mastercard' | 'amex' | 'cabal' | 'otro';
 export type PagoEstado = 'completado' | 'anulado';
 export type MedioPago = 'tarjeta' | 'billetera_virtual';
-export type ProveedorBilletera =
-  | 'mercadopago'
-  | 'modo'
-  | 'uala'
-  | 'cuenta_dni'
-  | 'otro';
+export type ProveedorBilletera = 'mercadopago' | 'modo' | 'uala' | 'cuenta_dni' | 'otro';
 
 export interface IPagador {
   nombreCompleto: string;
@@ -281,21 +286,9 @@ export interface IDeudaTitularResponse {
   actas?: IDeudaActaDetalle[];
 }
 
-export type EntidadAuditable =
-  | 'Usuario'
-  | 'User'
-  | 'Perfil'
-  | 'Permiso'
-  | 'Titular'
-  | 'Vehiculo'
-  | 'Infraccion'
-  | 'Pago';
+export type EntidadAuditable = 'Usuario' | 'User' | 'Perfil' | 'Permiso' | 'Titular' | 'Vehiculo' | 'Infraccion' | 'Pago';
 
-export type AccionAuditoria =
-  | 'CREACION'
-  | 'MODIFICACION'
-  | 'ELIMINACION'
-  | 'CAMBIO_ESTADO';
+export type AccionAuditoria = 'CREACION' | 'MODIFICACION' | 'ELIMINACION' | 'CAMBIO_ESTADO';
 
 export interface IAuditLog {
   _id: string;

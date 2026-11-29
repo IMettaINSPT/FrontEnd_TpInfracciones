@@ -1,0 +1,147 @@
+=============================================================================
+CROQUIS VISUAL DE ARQUITECTURA Y FLUJO DE ACCIONES — MÓDULO VEHÍCULOS
+Programación III (INSPT UTN) - Guía de Defensa Oral
+=============================================================================
+
+1. PANTALLA 1: LISTADO DEL PADRÓN (/vehiculos -> VehiculosList.tsx)
+-----------------------------------------------------------------------------
+
++-------------------------------------------------------------------------+
+| VehiculosList (useFetch -> GET /vehiculos)                              |
+|                                                                         |
+|  [ Buscador ]                              [ + Nuevo Vehículo ]         |
+|                                                     |                   |
+|  +-----------------------------------------------+  | (onClick)         |
+|  | VehiculosTabla (React.memo)                   |  v                   |
+|  | - Patente | Marca/Modelo | Estado | Titulares | VehiculoModal        |
+|  | - Doble clic / Ojo ---> navigate(/vehiculos/:id)| - Datos rodado     |
+|  | - Tacho --------------> DELETE /vehiculos/:id | - Titular inicial  |
+|  +-----------------------------------------------+   +--[ + Crear ]--+  |
+|                                                      |  TitularModal |  |
+|                                                      +---------------+  |
++-------------------------------------------------------------------------+
+
+MAPEO DE ACCIONES (VehiculosList.tsx):
+* Entra a /vehiculos
+  -> Ejecuta: VehiculosList (useFetch) -> VehiculosTabla
+  -> Endpoint: GET /vehiculos
+  -> Resultado: Muestra grilla con estado (Activo / Baja) y titulares vigentes.
+
+* Clic en "+ Nuevo Vehículo"
+  -> Ejecuta: Abre VehiculoModal
+  -> Endpoint: (Local)
+  -> Resultado: Formulario de patente, marca, modelo, año + buscador de titular.
+
+* Clic en "Crear y asociar nuevo titular" (dentro de VehiculoModal)
+  -> Ejecuta: Abre TitularModal
+  -> Endpoint: POST /titulares
+  -> Resultado: Crea persona física/jurídica y la auto-selecciona en el alta.
+
+* Guardar vehículo
+  -> Ejecuta: handleCrearVehiculo
+  -> Endpoint: POST /vehiculos
+  -> Resultado: Crea el rodado y redirige directo a /vehiculos/:id.
+
+* Doble clic en fila o clic en ícono Ojo
+  -> Ejecuta: handleSeleccionar(id)
+  -> Endpoint: (Navegación React Router)
+  -> Resultado: Navega a la ficha /vehiculos/:id.
+
+* Clic en Tacho (Eliminar)
+  -> Ejecuta: handleEliminar
+  -> Endpoint: DELETE /vehiculos/:id
+  -> Resultado: Borra el rodado (bloqueado si tiene infracciones asociadas).
+
+
+=============================================================================
+2. PANTALLA 2: FICHA DEL VEHÍCULO (/vehiculos/:id -> VehiculoDetalle.tsx)
+-----------------------------------------------------------------------------
+
++-------------------------------------------------------------------------+
+| VehiculoDetalle (useFetch -> GET /vehiculos/:id)                        |
+|                                                                         |
+|  [ <- Volver a Vehículos ]                                              |
+|                                                                         |
+|  +-------------------------------------------------------------------+  |
+|  | ConstanciaBaja04Card (SOLO si vehiculo.estado === 'baja')         |  |
+|  | - Rubros E, D, G, K  |  [ Descargar Form. 04 (PDF) ]              |  |
+|  +-------------------------------------------------------------------+  |
+|                                                                         |
+|  +-------------------------------------------------------------------+  |
+|  | VehiculoInfoCard (reutiliza CampoDetalle)                         |  |
+|  | - Patente + Chip Estado   [ Editar Vehículo ] [ Baja (Form. 04) ] |  |
+|  |                                    |                   |          |
+|  |                                    v                   v          |  |
+|  |                             VehiculoModal      SolicitudBaja04Modal  |
+|  +-------------------------------------------------------------------+  |
+|                                                                         |
+|  +-------------------------------------------------------------------+  |
+|  | TitularesVehiculoSeccion                     [ + Asignar Titular ]|  |
+|  |  +-------------------------------------------------------------+  |  |
+|  |  | TitularesVehiculoTabla                                      |  |  |
+|  |  | - Lápiz (Editar) --------> TitularModal (PUT /titulares/:id)|  |  |
+|  |  | - Persona- (Baja) -------> ActaAccionDialog (PATCH .../baja)|  |  |
+|  |  +-------------------------------------------------------------+  |  |
+|  +-------------------------------------------------------------------+  |
++-------------------------------------------------------------------------+
+
+MAPEO DE ACCIONES (VehiculoDetalle.tsx):
+* Entra a /vehiculos/:id
+  -> Ejecuta: VehiculoDetalle -> VehiculoInfoCard + TitularesVehiculoSeccion
+  -> Endpoint: GET /vehiculos/:id
+  -> Resultado: Carga ficha técnica y tabla de titulares vigentes/históricos.
+
+* Clic en "Editar Vehículo"
+  -> Ejecuta: Abre VehiculoModal (modo edición reutilizando CampoDetalle)
+  -> Endpoint: PUT /vehiculos/:id
+  -> Resultado: Actualiza marca, modelo o año (patente fija de solo lectura).
+
+* Clic en "+ Asignar Titular"
+  -> Ejecuta: Abre AsignarTitularDialog (y opcionalmente TitularModal)
+  -> Endpoint: POST /vehiculos/:id/titulares
+  -> Resultado: Asocia un cotitular con su % de titularidad.
+
+* Clic en Lápiz (en fila de titular)
+  -> Ejecuta: Abre TitularModal (modo edición)
+  -> Endpoint: PUT /titulares/:id
+  -> Resultado: Modifica domicilio, email o teléfono del titular.
+
+* Clic en Persona- (Baja individual de titularidad)
+  -> Ejecuta: Abre ActaAccionDialog (reutilizado de Infracciones)
+  -> Endpoint: PATCH /titulares/:id/vehiculos/:vehiculoId/baja
+  -> Resultado: Asienta fechaBajaRegistro únicamente en ese titular.
+
+* Clic en "Tramitar Baja (Form. 04)"
+  -> Ejecuta: Abre SolicitudBaja04Modal (consulta deuda con useFetch)
+  -> Endpoints: GET /panel/deuda/patente/:patente -> PATCH /vehiculos/:id/baja
+  -> Resultado: Si tiene multas impagas BLOQUEA. Si está libre de deuda: pasa
+                vehículo a 'baja', CESA a todos los titulares vigentes y guarda datosBaja.
+
+* Clic en "Descargar Constancia Form. 04 (PDF)"
+  -> Ejecuta: ConstanciaBaja04Card -> descargarBoletaPdf
+  -> Endpoint: (Exportación local DOM a PDF con html2pdf.js)
+  -> Resultado: Descarga la constancia digital oficial de la Solicitud Tipo 04.
+
+
+=============================================================================
+3. PUNTOS CLAVE PARA DEFENDER EN EL EXAMEN ORAL
+-----------------------------------------------------------------------------
+1. Flujo de datos unidireccional:
+   Los datos bajan por props desde las vistas de ruta (VehiculosList, VehiculoDetalle)
+   hacia los componentes presentacionales (VehiculosTabla, VehiculoInfoCard,
+   TitularesVehiculoTabla), y los eventos suben por callbacks (onSubmit, onConfirmar,
+   onActualizado) para ejecutar recargar().
+
+2. Reutilización real de componentes (sin sobre-fragmentar):
+   - CampoDetalle: usado en VehiculoInfoCard, VehiculoModal (edición) y ConstanciaBaja04Card.
+   - TitularModal: usado en VehiculoModal (alta inicial) y TitularesVehiculoSeccion.
+   - ActaAccionDialog: reutilizado de Infracciones para la baja individual de titularidad.
+   - descargarBoletaPdf: reutilizado para generar el PDF de la constancia Form. 04.
+
+3. Integridad y reglas de negocio (Frontend + Backend):
+   - Baja lógica/registral (estado: 'baja') en lugar de borrado destructivo para preservar
+     auditoría e historial de infracciones.
+   - Bloqueo por deuda pendiente (Rubro G) validado tanto en la UI como en el controlador.
+   - Cese automático de titularidades vigentes al confirmar el Formulario 04.
+   - Permisos RBAC granulares (vehiculo:* y titular:*) filtrando botones y rutas.
+=============================================================================

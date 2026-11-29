@@ -1,3 +1,5 @@
+import type { ITitular } from '../types';
+
 export function formatearMoneda(monto: number): string {
   return new Intl.NumberFormat('es-AR', {
     style: 'currency',
@@ -16,4 +18,13 @@ export function formatearFechaHora(fechaIso: string | Date): string {
     year: 'numeric',
     hour12: false,
   }).format(fecha);
+}
+
+export function formatearNombreTitular(titular: Pick<ITitular, 'esPersonaJuridica' | 'nombre' | 'apellido'>): string {
+  return titular.esPersonaJuridica ? titular.nombre : `${titular.apellido ?? ''}, ${titular.nombre}`.trim();
+}
+
+export function formatearTitularConDoc(titular: Pick<ITitular, 'esPersonaJuridica' | 'nombre' | 'apellido' | 'dni' | 'cuit'>): string {
+  const doc = titular.esPersonaJuridica ? `CUIT ${titular.cuit || 'S/D'}` : `DNI ${titular.dni || 'S/D'}`;
+  return `${formatearNombreTitular(titular)} (${doc})`;
 }
