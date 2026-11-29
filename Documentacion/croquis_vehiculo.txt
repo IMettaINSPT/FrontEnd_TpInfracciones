@@ -1,147 +1,146 @@
-=============================================================================
-CROQUIS VISUAL DE ARQUITECTURA Y FLUJO DE ACCIONES — MÓDULO VEHÍCULOS
-Programación III (INSPT UTN) - Guía de Defensa Oral
-=============================================================================
+================================================================================
+CROQUIS VISUAL DE ARQUITECTURA Y FLUJO — MÓDULO DE VEHÍCULOS (FRONT + BACK)
+Sistema de Gestión de Infracciones de Tránsito Municipal (Programación 3)
+================================================================================
 
-1. PANTALLA 1: LISTADO DEL PADRÓN (/vehiculos -> VehiculosList.tsx)
------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+1. PANTALLA 1: LISTADO DEL PADRÓN (/vehiculos -> src/routes/VehiculosList.tsx)
+--------------------------------------------------------------------------------
 
-+-------------------------------------------------------------------------+
-| VehiculosList (useFetch -> GET /vehiculos)                              |
-|                                                                         |
-|  [ Buscador ]                              [ + Nuevo Vehículo ]         |
-|                                                     |                   |
-|  +-----------------------------------------------+  | (onClick)         |
-|  | VehiculosTabla (React.memo)                   |  v                   |
-|  | - Patente | Marca/Modelo | Estado | Titulares | VehiculoModal        |
-|  | - Doble clic / Ojo ---> navigate(/vehiculos/:id)| - Datos rodado     |
-|  | - Tacho --------------> DELETE /vehiculos/:id | - Titular inicial  |
-|  +-----------------------------------------------+   +--[ + Crear ]--+  |
-|                                                      |  TitularModal |  |
-|                                                      +---------------+  |
-+-------------------------------------------------------------------------+
++--------------------------------------------------------------------------------+
+| VehiculosList (useFetch -> GET /vehiculos)                                     |
+|                                                                                |
+|  EncabezadoPagina ("Padrón de Vehículos")             [ + Nuevo Vehículo ]     |
+|                                                                |               |
+|  [ Buscador por patente / modelo ]  [ Buscar ]                 | (onClick)     |
+|                                                                v               |
+|  EstadoCarga (loading / error)                        VehiculoModal            |
+|  +------------------------------------------------+   - Datos técnicos         |
+|  | VehiculosTabla (React.memo)                    |   - BuscadorTitularCampo   |
+|  | - Patente | Marca/Modelo | Estado | Titulares  |   - % Titularidad          |
+|  | - Doble clic / Ojo ---> navigate(/vehiculos/:id)|   +--[ + Crear Titular ]-+ |
+|  +------------------------------------------------+   |     TitularModal     | |
+|                                                       +----------------------+ |
++--------------------------------------------------------------------------------+
 
-MAPEO DE ACCIONES (VehiculosList.tsx):
-* Entra a /vehiculos
-  -> Ejecuta: VehiculosList (useFetch) -> VehiculosTabla
-  -> Endpoint: GET /vehiculos
-  -> Resultado: Muestra grilla con estado (Activo / Baja) y titulares vigentes.
+Mapeo de Acciones en /vehiculos:
+- Entra a /vehiculos
+    -> VehiculosList (useFetch) -> EstadoCarga -> VehiculosTabla
+    -> Backend: GET /vehiculos (permiso: vehiculo:ver)
+    -> Muestra grilla con chip de estado (Activo / Baja) y titulares vigentes.
 
-* Clic en "+ Nuevo Vehículo"
-  -> Ejecuta: Abre VehiculoModal
-  -> Endpoint: (Local)
-  -> Resultado: Formulario de patente, marca, modelo, año + buscador de titular.
+- Clic en "+ Nuevo Vehículo" (permiso: vehiculo:crear)
+    -> Abre VehiculoModal
+    -> Carga patente, marca, modelo, año + busca titular inicial con BuscadorTitularCampo.
 
-* Clic en "Crear y asociar nuevo titular" (dentro de VehiculoModal)
-  -> Ejecuta: Abre TitularModal
-  -> Endpoint: POST /titulares
-  -> Resultado: Crea persona física/jurídica y la auto-selecciona en el alta.
+- Clic en "Crear y asociar nuevo titular" (dentro de VehiculoModal, permiso: titular:crear)
+    -> Abre TitularModal
+    -> Backend: POST /titulares
+    -> Crea persona física/jurídica y la auto-selecciona en el alta del vehículo.
 
-* Guardar vehículo
-  -> Ejecuta: handleCrearVehiculo
-  -> Endpoint: POST /vehiculos
-  -> Resultado: Crea el rodado y redirige directo a /vehiculos/:id.
+- Guardar vehículo
+    -> handleCrearVehiculo -> Backend: POST /vehiculos
+    -> Crea el rodado y redirige directo a /vehiculos/:id.
 
-* Doble clic en fila o clic en ícono Ojo
-  -> Ejecuta: handleSeleccionar(id)
-  -> Endpoint: (Navegación React Router)
-  -> Resultado: Navega a la ficha /vehiculos/:id.
-
-* Clic en Tacho (Eliminar)
-  -> Ejecuta: handleEliminar
-  -> Endpoint: DELETE /vehiculos/:id
-  -> Resultado: Borra el rodado (bloqueado si tiene infracciones asociadas).
+- Doble clic o ícono Ojo en una fila
+    -> handleSeleccionar(id) -> navigate('/vehiculos/:id')
+    -> Nota: No existe borrado físico (DELETE); la baja se tramita dentro de la ficha.
 
 
-=============================================================================
-2. PANTALLA 2: FICHA DEL VEHÍCULO (/vehiculos/:id -> VehiculoDetalle.tsx)
------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+2. PANTALLA 2: FICHA DEL VEHÍCULO (/vehiculos/:id -> src/routes/VehiculoDetalle.tsx)
+--------------------------------------------------------------------------------
 
-+-------------------------------------------------------------------------+
-| VehiculoDetalle (useFetch -> GET /vehiculos/:id)                        |
-|                                                                         |
-|  [ <- Volver a Vehículos ]                                              |
-|                                                                         |
-|  +-------------------------------------------------------------------+  |
-|  | ConstanciaBaja04Card (SOLO si vehiculo.estado === 'baja')         |  |
-|  | - Rubros E, D, G, K  |  [ Descargar Form. 04 (PDF) ]              |  |
-|  +-------------------------------------------------------------------+  |
-|                                                                         |
-|  +-------------------------------------------------------------------+  |
-|  | VehiculoInfoCard (reutiliza CampoDetalle)                         |  |
-|  | - Patente + Chip Estado   [ Editar Vehículo ] [ Baja (Form. 04) ] |  |
-|  |                                    |                   |          |
-|  |                                    v                   v          |  |
-|  |                             VehiculoModal      SolicitudBaja04Modal  |
-|  +-------------------------------------------------------------------+  |
-|                                                                         |
-|  +-------------------------------------------------------------------+  |
-|  | TitularesVehiculoSeccion                     [ + Asignar Titular ]|  |
-|  |  +-------------------------------------------------------------+  |  |
-|  |  | TitularesVehiculoTabla                                      |  |  |
-|  |  | - Lápiz (Editar) --------> TitularModal (PUT /titulares/:id)|  |  |
-|  |  | - Persona- (Baja) -------> ActaAccionDialog (PATCH .../baja)|  |  |
-|  |  +-------------------------------------------------------------+  |  |
-|  +-------------------------------------------------------------------+  |
-+-------------------------------------------------------------------------+
++--------------------------------------------------------------------------------+
+| VehiculoDetalle (useFetch -> GET /vehiculos/:id)                               |
+|                                                                                |
+|  [ <- Volver a Vehículos ]                                                     |
+|                                                                                |
+|  EstadoCarga (loading / error / mensaje)                                       |
+|  +--------------------------------------------------------------------------+  |
+|  | ConstanciaBaja04Card (SOLO si vehiculo.estado === 'baja')                |  |
+|  | - Rubros E, D, G, K (CampoDetalle)  |  [ Descargar Form. 04 (PDF) ]      |  |
+|  +--------------------------------------------------------------------------+  |
+|                                                                                |
+|  +--------------------------------------------------------------------------+  |
+|  | VehiculoInfoCard (reutiliza CampoDetalle)                                |  |
+|  | - Patente + Chip Estado          [ Editar Vehículo ] [ Baja (Form. 04) ] |  |
+|  |                                           |                   |          |
+|  |                                           v                   v          |  |
+|  |                                    VehiculoModal     SolicitudBaja04Modal|  |
+|  +--------------------------------------------------------------------------+  |
+|                                                                                |
+|  +--------------------------------------------------------------------------+  |
+|  | TitularesVehiculoSeccion               [ Editar % ] [ + Asignar Titular ]|  |
+|  |                                              |                |          |
+|  |  +----------------------------------------+  |                v          |  |
+|  |  | TitularesVehiculoTabla                 |  |     AsignarTitularDialog  |  |
+|  |  | - Lápiz (Editar) -----> TitularModal   |  |     - Ajusta % vigentes   |  |
+|  |  | - Flechas (Ceder) --+                  |  |     - Nuevo (suma <= 100%)|  |
+|  |  +---------------------|------------------+  |                           |  |
+|  |                        v                     v                           |  |
+|  |              CederTitularidadDialog (suma exacta = 100%)                 |  |
+|  |              - Modo Editar %: redistribuye porcentajes vigentes          |  |
+|  |              - Modo Ceder: cierra cedente + asigna a cesionarios         |  |
+|  +--------------------------------------------------------------------------+  |
++--------------------------------------------------------------------------------+
 
-MAPEO DE ACCIONES (VehiculoDetalle.tsx):
-* Entra a /vehiculos/:id
-  -> Ejecuta: VehiculoDetalle -> VehiculoInfoCard + TitularesVehiculoSeccion
-  -> Endpoint: GET /vehiculos/:id
-  -> Resultado: Carga ficha técnica y tabla de titulares vigentes/históricos.
+Mapeo de Acciones en /vehiculos/:id:
+- Entra a /vehiculos/:id
+    -> VehiculoDetalle (useFetch) -> VehiculoInfoCard + TitularesVehiculoSeccion
+    -> Backend: GET /vehiculos/:id (permiso: vehiculo:ver)
 
-* Clic en "Editar Vehículo"
-  -> Ejecuta: Abre VehiculoModal (modo edición reutilizando CampoDetalle)
-  -> Endpoint: PUT /vehiculos/:id
-  -> Resultado: Actualiza marca, modelo o año (patente fija de solo lectura).
+- Clic en "Editar Vehículo" (permiso: vehiculo:editar, solo si estado === 'activo')
+    -> Abre VehiculoModal (patente fija mostrada con CampoDetalle)
+    -> Backend: PUT /vehiculos/:id
 
-* Clic en "+ Asignar Titular"
-  -> Ejecuta: Abre AsignarTitularDialog (y opcionalmente TitularModal)
-  -> Endpoint: POST /vehiculos/:id/titulares
-  -> Resultado: Asocia un cotitular con su % de titularidad.
+- Clic en "+ Asignar Titular" (permiso: titular:editar, solo si estado === 'activo')
+    -> Abre AsignarTitularDialog (y opcionalmente TitularModal si no existe en padrón)
+    -> Permite ajustar los % de los titulares vigentes actuales e incorporar un cotitular
+    -> Valida que la suma total de titularidades vigentes sea <= 100%
+    -> Backend: POST /vehiculos/:id/titulares
 
-* Clic en Lápiz (en fila de titular)
-  -> Ejecuta: Abre TitularModal (modo edición)
-  -> Endpoint: PUT /titulares/:id
-  -> Resultado: Modifica domicilio, email o teléfono del titular.
+- Clic en "Editar %" (permiso: titular:editar, solo si estado === 'activo')
+    -> Abre CederTitularidadDialog (titularCedente = null)
+    -> Redistribuye los porcentajes entre los cotitulares vigentes exigiendo suma = 100%
+    -> Backend: PUT /vehiculos/:id/titulares/cesion
 
-* Clic en Persona- (Baja individual de titularidad)
-  -> Ejecuta: Abre ActaAccionDialog (reutilizado de Infracciones)
-  -> Endpoint: PATCH /titulares/:id/vehiculos/:vehiculoId/baja
-  -> Resultado: Asienta fechaBajaRegistro únicamente en ese titular.
+- Clic en Flechas en fila de titular ("Ceder / transferir titularidad")
+    -> Abre CederTitularidadDialog (titularCedente = titular seleccionado)
+    -> Cierra el vínculo del cedente (fechaBajaRegistro), incorpora cesionarios/compradores
+       (buscados con BuscadorTitularCampo o creados con TitularModal) y exige suma = 100%
+    -> Backend: PUT /vehiculos/:id/titulares/cesion
 
-* Clic en "Tramitar Baja (Form. 04)"
-  -> Ejecuta: Abre SolicitudBaja04Modal (consulta deuda con useFetch)
-  -> Endpoints: GET /panel/deuda/patente/:patente -> PATCH /vehiculos/:id/baja
-  -> Resultado: Si tiene multas impagas BLOQUEA. Si está libre de deuda: pasa
-                vehículo a 'baja', CESA a todos los titulares vigentes y guarda datosBaja.
+- Clic en Lápiz en fila de titular ("Editar datos del titular")
+    -> Abre TitularModal en modo edición
+    -> Backend: PUT /titulares/:id
 
-* Clic en "Descargar Constancia Form. 04 (PDF)"
-  -> Ejecuta: ConstanciaBaja04Card -> descargarBoletaPdf
-  -> Endpoint: (Exportación local DOM a PDF con html2pdf.js)
-  -> Resultado: Descarga la constancia digital oficial de la Solicitud Tipo 04.
+- Clic en "Tramitar Baja (Form. 04)" (permiso: vehiculo:editar)
+    -> Abre SolicitudBaja04Modal (consulta deuda al abrirse con useFetch)
+    -> Backend paso 1: GET /panel/deuda/patente/:patente (bloquea si hay actas impagas)
+    -> Backend paso 2: PATCH /vehiculos/:id/baja
+       * Pasa vehiculo.estado a 'baja'
+       * Cesa automáticamente a TODOS los titulares vigentes (fechaBajaRegistro = now)
+       * Guarda datosBaja (Rubros D, G, K) y registra CAMBIO_ESTADO en AuditLog
+
+- Clic en "Descargar Constancia Form. 04 (PDF)" (cuando estado === 'baja')
+    -> ConstanciaBaja04Card -> descargarBoletaPdf(docRef.current, 'Form04-PATENTE')
+    -> Exporta a PDF la constancia oficial archivada del trámite.
 
 
-=============================================================================
-3. PUNTOS CLAVE PARA DEFENDER EN EL EXAMEN ORAL
------------------------------------------------------------------------------
-1. Flujo de datos unidireccional:
-   Los datos bajan por props desde las vistas de ruta (VehiculosList, VehiculoDetalle)
-   hacia los componentes presentacionales (VehiculosTabla, VehiculoInfoCard,
-   TitularesVehiculoTabla), y los eventos suben por callbacks (onSubmit, onConfirmar,
-   onActualizado) para ejecutar recargar().
-
-2. Reutilización real de componentes (sin sobre-fragmentar):
-   - CampoDetalle: usado en VehiculoInfoCard, VehiculoModal (edición) y ConstanciaBaja04Card.
-   - TitularModal: usado en VehiculoModal (alta inicial) y TitularesVehiculoSeccion.
-   - ActaAccionDialog: reutilizado de Infracciones para la baja individual de titularidad.
-   - descargarBoletaPdf: reutilizado para generar el PDF de la constancia Form. 04.
-
-3. Integridad y reglas de negocio (Frontend + Backend):
-   - Baja lógica/registral (estado: 'baja') en lugar de borrado destructivo para preservar
-     auditoría e historial de infracciones.
-   - Bloqueo por deuda pendiente (Rubro G) validado tanto en la UI como en el controlador.
-   - Cese automático de titularidades vigentes al confirmar el Formulario 04.
-   - Permisos RBAC granulares (vehiculo:* y titular:*) filtrando botones y rutas.
-=============================================================================
+--------------------------------------------------------------------------------
+3. COMPONENTES COMUNES REUTILIZADOS (src/components/common/ y domain)
+--------------------------------------------------------------------------------
+- EncabezadoPagina.tsx     -> Título h4, subtítulo y slot de botón principal.
+- EstadoCarga.tsx          -> Manejo unificado de loading (spinner), error y mensaje.
+- CampoDetalle.tsx         -> Pares etiqueta-valor en Grid (VehiculoInfoCard,
+                              ConstanciaBaja04Card, SolicitudBaja04Modal, VehiculoModal).
+- BuscadorTitularCampo.tsx -> Búsqueda por DNI/CUIT/Nombre + desplegable de titulares
+                              (VehiculoModal, AsignarTitularDialog, CederTitularidadDialog,
+                              ReporteDeudaTitular).
+- TitularModal.tsx         -> Alta/edición de persona física/jurídica reutilizado desde
+                              VehiculoModal, AsignarTitularDialog, CederTitularidadDialog
+                              y TitularesVehiculoSeccion.
+- descargarBoletaPdf.ts    -> Exportación HTML->PDF reutilizada en ActaDetalleCard,
+                              ActaConfirmacionCard y ConstanciaBaja04Card.
+================================================================================

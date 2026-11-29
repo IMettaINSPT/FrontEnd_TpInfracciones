@@ -1,0 +1,159 @@
+================================================================================
+CROQUIS VISUAL DE ARQUITECTURA Y FLUJO — MÓDULO DE INFRACCIONES (FRONT + BACK)
+Sistema de Gestión de Infracciones de Tránsito Municipal (Programación 3)
+================================================================================
+
+--------------------------------------------------------------------------------
+1. PANTALLA 1: LISTADO DE ACTAS (/infracciones -> src/routes/InfraccionesList.tsx)
+--------------------------------------------------------------------------------
+
++--------------------------------------------------------------------------------+
+| InfraccionesList (useFetch -> GET /infracciones?estado=...)                    |
+|                                                                                |
+|  EncabezadoPagina ("Gestión de Actas de Infracción")                           |
+|                                                                                |
+|  [ Buscador texto (patente / acta / falta) ] [ Filtro Estado ] [ Limpiar ]     |
+|     |                                                                          |
+|     +--> useMemo (filtra actas en memoria por texto sin llamar a la API)       |
+|                                                                                |
+|  EstadoCarga (loading / error)                                                 |
+|  +--------------------------------------------------------------------------+  |
+|  | InfraccionesTabla (React.memo)                                           |  |
+|  | - N° Acta | Patente | Falta | Fecha | Monto | EstadoInfraccionChip | PDF |  |
+|  | - Doble clic fila --------> navigate(/infracciones/:id)                  |  |
+|  | - Ícono PDF (stopProp) ---> descargarBoletaDesdeDatosPdf(acta)           |  |
+|  +--------------------------------------------------------------------------+  |
++--------------------------------------------------------------------------------+
+
+Mapeo de Acciones en /infracciones:
+- Entra a /infracciones
+    -> InfraccionesList (useFetch) -> EstadoCarga -> InfraccionesTabla
+    -> Backend: GET /infracciones (permiso: infraccion:ver)
+    -> Carga el listado completo ordenado por fecha descendente.
+
+- Cambia filtro de Estado
+    -> setEstadoFiltro (dispara dependencia de useFetch)
+    -> Backend: GET /infracciones?estado=...
+    -> Consulta las actas filtradas por estado en el servidor.
+
+- Escribe en el buscador de texto
+    -> actasFiltradas (useMemo)
+    -> Filtra instantáneamente en memoria por patente, N° de acta o tipo de falta.
+
+- Clic en ícono PDF de fila
+    -> descargarBoletaDesdeDatosPdf(acta) con e.stopPropagation()
+    -> Genera y descarga el PDF oficial con código de barras (jsPDF + JsBarcode).
+
+- Doble clic sobre una fila
+    -> handleSeleccionarActa(id) (useCallback) -> navigate('/infracciones/:id')
+
+
+--------------------------------------------------------------------------------
+2. PANTALLA 2: LABRAR NUEVA ACTA (/infracciones/nueva -> src/routes/NuevaInfraccion.tsx)
+--------------------------------------------------------------------------------
+
++--------------------------------------------------------------------------------+
+| NuevaInfraccion (useEffect -> GET /infracciones/tipos-falta)                   |
+|                                                                                |
+|  EncabezadoPagina ("Labrar Acta de Infracción")                                |
+|                                                                                |
+|  [ ¿Ya se labró el acta? ]                                                     |
+|     |--- SÍ ---> ActaConfirmacionCard                                          |
+|     |             - CampoDetalle (vehículo, falta, lugar, monto, urlPago)      |
+|     |             - CodigoBarrasVisual (react-barcode CODE128)                 |
+|     |             - [ Descargar Boleta PDF ] (html2pdf)  |  [ Labrar Otra ]    |
+|     |                                                                          |
+|     +--- NO ---> Paso 1: VehiculoPatenteLookup                                 |
+|                   - Input Patente + [ Buscar Vehículo ]                        |
+|                   - Muestra rodado y Chips de titulares vigentes               |
+|                                                                                |
+|                  Paso 2 (si hay vehículo): ActaForm                            |
+|                   - Autocomplete Tipos de Falta (useMemo, sin exponer montos)  |
+|                   - Input Lugar + Input Fecha/Hora (datetime-local)            |
+|                   - [ Confirmar y Labrar Acta ] ---> POST /infracciones        |
++--------------------------------------------------------------------------------+
+
+Mapeo de Acciones en /infracciones/nueva:
+- Entra a /infracciones/nueva (permiso: infraccion:crear)
+    -> NuevaInfraccion -> obtenerTiposFalta()
+    -> Backend: GET /infracciones/tipos-falta
+    -> Precarga el nomenclador activo de faltas sin mostrar importes al inspector.
+
+- Busca patente en Paso 1
+    -> VehiculoPatenteLookup -> handleBuscarPatente(patente)
+    -> Backend: GET /vehiculos/patente/:patente
+    -> Verifica que el rodado exista y NO esté dado de baja (estado !== 'baja');
+       muestra datos del vehículo y Chips de titulares vigentes.
+
+- Completa falta y confirma en Paso 2
+    -> ActaForm (useMemo ordena opciones) -> handleCrearActa(datos)
+    -> Backend: POST /infracciones
+       * El backend resuelve el montoTarifario desde el modelo TipoFalta
+       * Genera numeroActa correlativo, codigoBarras óptico y urlPago
+       * Registra CREACION en AuditLog
+
+- Visualiza comprobante emitido
+    -> ActaConfirmacionCard (reutiliza CampoDetalle + CodigoBarrasVisual)
+    -> Permite descargar la boleta en PDF (descargarBoletaPdf) o iniciar otra acta.
+
+
+--------------------------------------------------------------------------------
+3. PANTALLA 3: DETALLE Y GESTIÓN DE ACTA (/infracciones/:id -> src/routes/InfraccionDetalle.tsx)
+--------------------------------------------------------------------------------
+
++--------------------------------------------------------------------------------+
+| InfraccionDetalle (useInfraccionDetalle -> useFetch -> GET /infracciones/:id)  |
+|                                                                                |
+|  [ <- Volver al Listado ]                                                      |
+|                                                                                |
+|  +--------------------------------------------------------------------------+  |
+|  | ActaDetalleCard (reutiliza CampoDetalle + CodigoBarrasVisual)            |  |
+|  | - N° Acta + EstadoInfraccionChip                                         |  |
+|  | - Vehículo, Fecha, Falta, Lugar, Importe, Inspector, Código de Barras    |  |
+|  | - Alert info (si tiene motivoDescargo registrado)                        |  |
+|  |                                                                          |  |
+|  | ActaDetalleAcciones                                                      |  |
+|  | [ Descargar Boleta PDF ]   [ Registrar Descargo ]   [ Anular Acta ]     |  |
+|  +----------------------------------|-------------------------|-------------+  |
+|                                     | (permiso + operable)    |                |
+|                                     v                         v                |
+|                             ActaAccionDialog          ActaAccionDialog         |
+|                             (PUT .../descargo)        (PUT .../anular)         |
++--------------------------------------------------------------------------------+
+
+Mapeo de Acciones en /infracciones/:id:
+- Entra a /infracciones/:id (permiso: infraccion:ver)
+    -> InfraccionDetalle -> useInfraccionDetalle -> ActaDetalleCard
+    -> Backend: GET /infracciones/:id (vehículo e inspector poblados).
+
+- Clic en "Descargar Boleta PDF"
+    -> ActaDetalleCard -> descargarBoletaPdf(boletaRef.current, acta.numeroActa)
+    -> Exporta el área visual del acta (con código de barras) a PDF con html2pdf.js.
+
+- Clic en "Registrar Descargo" (permiso: infraccion:descargo, estado operable)
+    -> Abre ActaAccionDialog (color: secondary) -> registrarDescargo(motivo)
+    -> Backend: PUT /infracciones/:id/descargo
+    -> Pasa el acta a 'en descargo', guarda motivoDescargo y audita CAMBIO_ESTADO.
+
+- Clic en "Anular Acta" (permiso: infraccion:anular, estado operable)
+    -> Abre ActaAccionDialog (color: error) -> anular(motivo)
+    -> Backend: PUT /infracciones/:id/anular
+    -> Pasa el acta a 'anulada' (deja de sumar deuda exigible) y audita CAMBIO_ESTADO.
+
+
+--------------------------------------------------------------------------------
+4. COMPONENTES COMUNES REUTILIZADOS (src/components/common/ y domain)
+--------------------------------------------------------------------------------
+- EncabezadoPagina.tsx       -> Título h4 y subtítulo de vistas.
+- EstadoCarga.tsx            -> Manejo unificado de loading (spinner) y alertas.
+- CampoDetalle.tsx           -> Pares etiqueta-valor en Grid (ActaConfirmacionCard,
+                                ActaDetalleCard, VehiculoInfoCard, etc.).
+- EstadoInfraccionChip.tsx   -> Chip semántico de estado (InfraccionesTabla,
+                                ActaDetalleCard, PanelEstadosTabla, DeudaPatente).
+- CodigoBarrasVisual.tsx     -> Renderizado CODE128 (ActaConfirmacionCard y
+                                ActaDetalleCard).
+- ActaAccionDialog.tsx       -> Modal genérico de confirmación con motivo (Descargo
+                                y Anulación de acta).
+- exportarBoletaPdf.ts       -> descargarBoletaPdf (DOM -> PDF) y
+                                descargarBoletaDesdeDatosPdf (Datos -> PDF en tabla).
+================================================================================
