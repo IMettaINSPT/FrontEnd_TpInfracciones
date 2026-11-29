@@ -1,27 +1,18 @@
-import {
-  Chip, IconButton, Paper, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Tooltip, Typography
-} from '@mui/material';
+import { Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
-import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import type { ITitular, ITitularVinculado } from '../../types';
-import { formatearFechaHora } from '../../utils/formatters';
+import { formatearFechaHora, formatearNombreTitular } from '../../utils/formatters';
 
 interface TitularesVehiculoTablaProps {
   titulares: ITitularVinculado[];
   vehiculoActivo: boolean;
   puedeEditarTitular: boolean;
   onEditarTitular: (titular: ITitular) => void;
-  onDarBajaTitular: (titular: ITitular) => void;
+  onCederTitular: (titular: ITitular) => void;
 }
 
-export function TitularesVehiculoTabla({
-  titulares,
-  vehiculoActivo,
-  puedeEditarTitular,
-  onEditarTitular,
-  onDarBajaTitular,
-}: TitularesVehiculoTablaProps) {
+export function TitularesVehiculoTabla({ titulares, vehiculoActivo, puedeEditarTitular, onEditarTitular, onCederTitular }: TitularesVehiculoTablaProps) {
   if (titulares.length === 0) {
     return (
       <Paper variant="outlined" sx={{ p: 3, textAlign: 'center' }}>
@@ -43,7 +34,11 @@ export function TitularesVehiculoTabla({
             <TableCell sx={{ fontWeight: 700 }}>%</TableCell>
             <TableCell sx={{ fontWeight: 700 }}>Alta</TableCell>
             <TableCell sx={{ fontWeight: 700 }}>Estado</TableCell>
-            {puedeEditarTitular && vehiculoActivo && <TableCell align="right" sx={{ fontWeight: 700 }}>Acciones</TableCell>}
+            {puedeEditarTitular && vehiculoActivo && (
+              <TableCell align="right" sx={{ fontWeight: 700 }}>
+                Acciones
+              </TableCell>
+            )}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -53,20 +48,13 @@ export function TitularesVehiculoTabla({
 
             return (
               <TableRow key={t?._id ?? idx} hover>
-                <TableCell sx={{ fontWeight: 600 }}>
-                  {t ? (t.esPersonaJuridica ? t.nombre : `${t.apellido ?? ''}, ${t.nombre}`) : 'Sin datos'}
-                </TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>{t ? formatearNombreTitular(t) : 'Sin datos'}</TableCell>
                 <TableCell>{t ? (t.esPersonaJuridica ? t.cuit : t.dni) : '-'}</TableCell>
                 <TableCell>{t ? `${t.email} · ${t.domicilio}` : '-'}</TableCell>
                 <TableCell>{`${item.porcentajeTitularidad}%`}</TableCell>
                 <TableCell>{formatearFechaHora(item.fechaAltaRegistro)}</TableCell>
                 <TableCell>
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={vigente ? 'Vigente' : `Baja (${formatearFechaHora(item.fechaBajaRegistro!)})`}
-                    color={vigente ? 'success' : 'default'}
-                  />
+                  <Chip size="small" variant="outlined" label={vigente ? 'Vigente' : `Baja (${formatearFechaHora(item.fechaBajaRegistro!)})`} color={vigente ? 'success' : 'default'} />
                 </TableCell>
                 {puedeEditarTitular && vehiculoActivo && (
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
@@ -78,9 +66,9 @@ export function TitularesVehiculoTabla({
                       </Tooltip>
                     )}
                     {t && vigente && (
-                      <Tooltip title="Registrar baja / cesión de titularidad">
-                        <IconButton size="small" color="warning" onClick={() => onDarBajaTitular(t)}>
-                          <PersonRemoveIcon fontSize="small" />
+                      <Tooltip title="Ceder / transferir titularidad y porcentajes">
+                        <IconButton size="small" color="warning" onClick={() => onCederTitular(t)}>
+                          <SwapHorizIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                     )}

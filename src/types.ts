@@ -102,6 +102,16 @@ export type ITitularVinculadoDetalle = Omit<ITitularVinculado, 'titular'> & {
   titular: ITitular;
 };
 
+export interface IAjustePorcentajeTitular {
+  titularId: string;
+  porcentajeTitularidad: number;
+}
+
+export interface IComposicionTitular {
+  titularId: string;
+  porcentajeTitularidad: number;
+}
+
 export interface IVehiculo {
   _id: string;
   patente: string;
