@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import {Alert,Box,Button,Card,CardContent,Divider,Grid, Stack,Typography} from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Divider, Grid, Stack, Typography } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import AddIcon from '@mui/icons-material/Add';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
@@ -8,6 +8,7 @@ import { formatearFechaHora, formatearMoneda } from '../../utils/formatters';
 import { descargarBoletaPdf } from '../../utils/exportarBoletaPdf';
 import { CampoDetalle } from '../common/CampoDetalle';
 import { CodigoBarrasVisual } from './CodigoBarrasVisual';
+import { TalonPagoOnline } from './TalonPagoOnline';
 
 interface ActaConfirmacionCardProps {
   acta: IInfraccion;
@@ -15,13 +16,8 @@ interface ActaConfirmacionCardProps {
   onNuevaActa: () => void;
 }
 
-export function ActaConfirmacionCard({
-  acta,
-  vehiculo,
-  onNuevaActa,
-}: ActaConfirmacionCardProps) {
+export function ActaConfirmacionCard({ acta, vehiculo, onNuevaActa }: ActaConfirmacionCardProps) {
   const boletaRef = useRef<HTMLDivElement>(null);
-
   const handleDescargarPdf = () => {
     if (boletaRef.current) {
       descargarBoletaPdf(boletaRef.current, acta.numeroActa);
@@ -31,10 +27,7 @@ export function ActaConfirmacionCard({
   return (
     <Card variant="outlined" sx={{ borderColor: 'success.main' }}>
       <CardContent>
-        <Alert
-          icon={<CheckCircleIcon fontSize="inherit" />}
-          severity="success"
-          sx={{ mb: 2 }}>
+        <Alert icon={<CheckCircleIcon fontSize="inherit" />} severity="success" sx={{ mb: 2 }}>
           Acta labrada y registrada correctamente en el sistema municipal.
         </Alert>
 
@@ -48,12 +41,8 @@ export function ActaConfirmacionCard({
           </Typography>
           <Divider sx={{ my: 2 }} />
           <Grid container spacing={2}>
-            <CampoDetalle
-              etiqueta="Vehículo"
-              valor={`${vehiculo.patente} (${vehiculo.marca} ${vehiculo.modelo})`} />
-            <CampoDetalle
-              etiqueta="Fecha y Hora"
-              valor={formatearFechaHora(acta.fechaHora)}  />
+            <CampoDetalle etiqueta="Vehículo" valor={`${vehiculo.patente} (${vehiculo.marca} ${vehiculo.modelo})`} />
+            <CampoDetalle etiqueta="Fecha y Hora" valor={formatearFechaHora(acta.fechaHora)} />
             <CampoDetalle etiqueta="Falta Constatada" valor={acta.tipoFalta} sm={12} />
             <CampoDetalle etiqueta="Lugar" valor={acta.lugar} sm={8} />
             <CampoDetalle
@@ -66,29 +55,18 @@ export function ActaConfirmacionCard({
               }
             />
             {acta.urlPago && (
-              <CampoDetalle etiqueta="Enlace de Pago" valor={acta.urlPago} sm={12} />
+              <Box sx={{ mt: 2 }}>
+                <TalonPagoOnline urlPago={acta.urlPago} />
+              </Box>
             )}
-            <CampoDetalle
-              etiqueta="Código de Barras Óptico"
-              sm={12}
-              valor={<CodigoBarrasVisual valor={acta.codigoBarras} />}   />
+            <CampoDetalle etiqueta="Código de Barras" sm={12} valor={<CodigoBarrasVisual valor={acta.codigoBarras} />} />
           </Grid>
         </Box>
-        <Stack
-          direction="row"
-          spacing={2}
-          useFlexGap
-          sx={{ mt: 3, flexWrap: 'wrap' }} >
-          <Button
-            variant="outlined"
-            startIcon={<PictureAsPdfIcon />}
-            onClick={handleDescargarPdf}  >
+        <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 3, flexWrap: 'wrap' }}>
+          <Button variant="outlined" startIcon={<PictureAsPdfIcon />} onClick={handleDescargarPdf}>
             Descargar Boleta PDF
           </Button>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={onNuevaActa}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={onNuevaActa}>
             Labrar Otra Acta
           </Button>
         </Stack>

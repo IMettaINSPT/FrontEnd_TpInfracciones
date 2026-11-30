@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -18,11 +19,12 @@ vi.mock('../src/services/api', () => ({
 describe('Autenticación y Control de Acceso (RBAC)', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
   });
 
   it('Login autentica contra /auth/login, guarda sesión y redirige según permisos', async () => {
-    vi.mocked(api.post).mockResolvedValueOnce({
+    vi.mocked(api.post).mockResolvedValue({
       data: {
         token: 'jwt-token-test',
         user: {
@@ -34,7 +36,6 @@ describe('Autenticación y Control de Acceso (RBAC)', () => {
         },
       },
     });
-    vi.mocked(api.get).mockResolvedValueOnce({ data: [] });
 
     render(
       <AuthProvider>
@@ -62,8 +63,16 @@ describe('Autenticación y Control de Acceso (RBAC)', () => {
 
   it('RequirePermission redirige a /sin-acceso si el usuario no posee el permiso requerido', async () => {
     localStorage.setItem('auth_token', 'token-activo');
-    localStorage.setItem('auth_user', JSON.stringify({ id: 'u2', email: 'op@gob.ar', nombre: 'Operador', perfilId: 'p2', permisos: ['vehiculo:ver'] }));
-    vi.mocked(api.get).mockResolvedValueOnce({ data: [] });
+    localStorage.setItem(
+      'auth_user',
+      JSON.stringify({
+        id: 'u2',
+        email: 'op@gob.ar',
+        nombre: 'Operador',
+        perfilId: 'p2',
+        permisos: ['vehiculo:ver'],
+      })
+    );
 
     render(
       <AuthProvider>

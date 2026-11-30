@@ -21,6 +21,12 @@ export type PerfilCompleto = Omit<IPerfil, 'permisos'> & {
   permisos: IPermiso[];
 };
 
+export interface INuevoPerfil {
+  nombre: string;
+  descripcion?: string;
+  permisos: string[];
+}
+
 export interface IUser {
   _id: string;
   email: string;
@@ -49,6 +55,7 @@ export interface AuthContextType {
   user: AuthUser | null;
   isAuthenticated: boolean;
   catalogoPermisos: IPermiso[];
+  cargandoPermisos: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   hasPermission: (codigoPermiso: string) => boolean;

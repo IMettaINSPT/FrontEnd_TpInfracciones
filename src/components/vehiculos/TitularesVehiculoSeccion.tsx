@@ -62,10 +62,7 @@ export function TitularesVehiculoSeccion({ vehiculoId, vehiculoActivo, titulares
                 onClick={() => {
                   setErrorModal(null);
                   setModalCesion({ abierto: true, cedente: null });
-                }}
-              >
-                Editar %
-              </Button>
+                }} > Titularidad </Button>
             )}
             <Button
               variant="contained"
@@ -116,11 +113,6 @@ export function TitularesVehiculoSeccion({ vehiculoId, vehiculoActivo, titulares
             () => setModalAsignar(false)
           )
         }
-        onCrearNuevoTitular={() => {
-          setErrorModal(null);
-          setTitularEditar(null);
-          setModalTitular(true);
-        }}
       />
 
       <CederTitularidadDialog

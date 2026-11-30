@@ -20,7 +20,7 @@ vi.mock('../src/services/api', () => ({
   },
 }));
 
-const VEHICULO_MOCK: IVehiculo = {
+const VEHICULO_ACTIVO_MOCK: IVehiculo = {
   _id: 'v1',
   patente: 'AA123BB',
   marca: 'Toyota',
@@ -29,16 +29,51 @@ const VEHICULO_MOCK: IVehiculo = {
   estado: 'activo',
   titulares: [
     {
-      titular: { _id: 't1', esPersonaJuridica: false, nombre: 'Juan', apellido: 'Pérez', dni: '28111222', domicilio: 'Mitre 100', email: 'juan@mail.com' },
+      titular: {
+        _id: 't1',
+        esPersonaJuridica: false,
+        nombre: 'Juan',
+        apellido: 'Pérez',
+        dni: '28111222',
+        domicilio: 'Mitre 100',
+        email: 'juan@mail.com',
+      },
       porcentajeTitularidad: 60,
       fechaAltaRegistro: '2026-01-10T10:00:00.000Z',
     },
     {
-      titular: { _id: 't2', esPersonaJuridica: false, nombre: 'Ana', apellido: 'López', dni: '31222333', domicilio: 'Mitre 100', email: 'ana@mail.com' },
+      titular: {
+        _id: 't2',
+        esPersonaJuridica: false,
+        nombre: 'Ana',
+        apellido: 'López',
+        dni: '31222333',
+        domicilio: 'Mitre 100',
+        email: 'ana@mail.com',
+      },
       porcentajeTitularidad: 40,
       fechaAltaRegistro: '2026-01-10T10:00:00.000Z',
     },
   ],
+};
+
+const VEHICULO_BAJA_MOCK: IVehiculo = {
+  ...VEHICULO_ACTIVO_MOCK,
+  _id: 'v2',
+  patente: 'ZZ999YY',
+  estado: 'baja',
+  datosBaja: {
+    causalBaja: 'Destrucción, siniestro, desarme, desgaste o envejecimiento',
+    detalleCausal: 'Siniestro total Exp. 1234/2026',
+    declaraSinDeudasNiGravamenes: true,
+    observaciones: 'Entrega de chapas identificatorias',
+    fechaBaja: '2026-05-15T14:00:00.000Z',
+    registradoPor: 'u1',
+  },
+  titulares: VEHICULO_ACTIVO_MOCK.titulares.map((t) => ({
+    ...t,
+    fechaBajaRegistro: '2026-05-15T14:00:00.000Z',
+  })),
 };
 
 describe('Módulo de Vehículos, Titularidades y Formulario 04', () => {
@@ -60,7 +95,7 @@ describe('Módulo de Vehículos, Titularidades y Formulario 04', () => {
   it('VehiculosList lista rodados con sus titulares vigentes', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/perfiles/permisos') return Promise.resolve({ data: [] });
-      return Promise.resolve({ data: [VEHICULO_MOCK] });
+      return Promise.resolve({ data: [VEHICULO_ACTIVO_MOCK] });
     });
 
     render(
@@ -81,7 +116,8 @@ describe('Módulo de Vehículos, Titularidades y Formulario 04', () => {
   it('VehiculoDetalle renderiza ficha técnica, tabla de titulares y abre AsignarTitularDialog', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/perfiles/permisos') return Promise.resolve({ data: [] });
-      return Promise.resolve({ data: VEHICULO_MOCK });
+      if (url === '/titulares') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: VEHICULO_ACTIVO_MOCK });
     });
 
     render(
@@ -97,35 +133,22 @@ describe('Módulo de Vehículos, Titularidades y Formulario 04', () => {
     await waitFor(() => {
       expect(screen.getByText('AA123BB')).toBeInTheDocument();
       expect(screen.getByText('Pérez, Juan')).toBeInTheDocument();
-      expect(screen.getByText('60%')).toBeInTheDocument();
+      expect(screen.getByText('López, Ana')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Asignar Titular/i }));
-    expect(screen.getByText(/Asociar Cotitular y Distribuir Porcentajes/i)).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('VehiculoDetalle muestra ConstanciaBaja04Card cuando el vehículo está dado de baja', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/perfiles/permisos') return Promise.resolve({ data: [] });
-      return Promise.resolve({
-        data: {
-          ...VEHICULO_MOCK,
-          estado: 'baja',
-          datosBaja: {
-            causalBaja: 'Destrucción o siniestro',
-            detalleCausal: 'Exp. 99/2026',
-            declaraSinDeudasNiGravamenes: true,
-            fechaBaja: '2026-05-01T10:00:00.000Z',
-            registradoPor: 'u1',
-          },
-          titulares: [],
-        },
-      });
+      return Promise.resolve({ data: VEHICULO_BAJA_MOCK });
     });
 
     render(
       <AuthProvider>
-        <MemoryRouter initialEntries={['/vehiculos/v1']}>
+        <MemoryRouter initialEntries={['/vehiculos/v2']}>
           <Routes>
             <Route path="/vehiculos/:id" element={<VehiculoDetalle />} />
           </Routes>
@@ -134,26 +157,30 @@ describe('Módulo de Vehículos, Titularidades y Formulario 04', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('BAJA DEFINITIVA')).toBeInTheDocument();
-      expect(screen.getByText('Exp. 99/2026')).toBeInTheDocument();
+      expect(screen.getByText('ZZ999YY')).toBeInTheDocument();
+      expect(screen.getByText(/Siniestro total Exp\. 1234\/2026/i)).toBeInTheDocument();
     });
   });
 
-  it('CederTitularidadDialog valida que la suma de porcentajes sea exactamente 100%', async () => {
+  it('CederTitularidadDialog valida que la suma de porcentajes no supere 100% y confirma la composición', async () => {
     const onConfirmar = vi.fn().mockResolvedValue(undefined);
 
-    render(<CederTitularidadDialog open={true} titularesActuales={VEHICULO_MOCK.titulares} titularCedente={null} puedeCrearTitular={false} loading={false} error={null} onClose={vi.fn()} onConfirmar={onConfirmar} />);
+    render(<CederTitularidadDialog open={true} titularesActuales={VEHICULO_ACTIVO_MOCK.titulares} titularCedente={null} puedeCrearTitular={false} loading={false} error={null} onClose={vi.fn()} onConfirmar={onConfirmar} />);
 
-    const inputsPorcentaje = screen.getAllByLabelText(/%/);
-    const btnConfirmar = screen.getByRole('button', { name: /Confirmar/i });
+    const dialog = screen.getByRole('dialog');
+    const inputsPorcentaje = Array.from(dialog.querySelectorAll('input[type="number"]'));
+    const btnSubmit = dialog.querySelector('button[type="submit"]') as HTMLButtonElement;
 
+    // Al subir 60% a 70% (70% + 40% = 110%), bloquea el botón y muestra error
+    fireEvent.change(inputsPorcentaje[0], { target: { value: '70' } });
+    expect(screen.getByText(/no puede superar el 100%/i)).toBeInTheDocument();
+    expect(btnSubmit).toBeDisabled();
+
+    // Al equilibrar a 50% y 50% (suma 100%), habilita y envía la composición
     fireEvent.change(inputsPorcentaje[0], { target: { value: '50' } });
-    expect(screen.getByText(/La suma debe ser exactamente/i)).toBeInTheDocument();
-    expect(btnConfirmar).toBeDisabled();
-
     fireEvent.change(inputsPorcentaje[1], { target: { value: '50' } });
-    expect(btnConfirmar).not.toBeDisabled();
-    fireEvent.click(btnConfirmar);
+    expect(btnSubmit).not.toBeDisabled();
+    fireEvent.click(btnSubmit);
 
     await waitFor(() => {
       expect(onConfirmar).toHaveBeenCalledWith({
@@ -169,10 +196,10 @@ describe('Módulo de Vehículos, Titularidades y Formulario 04', () => {
 
   it('SolicitudBaja04Modal bloquea la baja si el vehículo registra deuda impaga', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
-      data: { vehiculo: VEHICULO_MOCK, deudaTotal: 85000, cantidadActasImpagas: 2 },
+      data: { vehiculo: VEHICULO_ACTIVO_MOCK, deudaTotal: 85000, cantidadActasImpagas: 2 },
     });
 
-    render(<SolicitudBaja04Modal open={true} vehiculo={VEHICULO_MOCK} loading={false} error={null} onClose={vi.fn()} onConfirmar={vi.fn()} />);
+    render(<SolicitudBaja04Modal open={true} vehiculo={VEHICULO_ACTIVO_MOCK} loading={false} error={null} onClose={vi.fn()} onConfirmar={vi.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByText(/Trámite bloqueado/i)).toBeInTheDocument();

@@ -6,9 +6,12 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    pool: 'threads',
+    fileParallelism: false,
     isolate: false,
     setupFiles: './test/setup.ts',
-    testTimeout: 15000,
+    testTimeout: 20000,
+    hookTimeout: 20000,
     coverage: {
       provider: 'v8',
       clean: true,

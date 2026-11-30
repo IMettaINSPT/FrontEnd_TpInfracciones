@@ -1,15 +1,6 @@
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Alert,
-  Avatar,
-  Box,
-  Button,
-  Container,
-  Paper,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Avatar, Box, Button, Container, Paper, TextField, Typography } from '@mui/material';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { useAuth } from '../hooks/useAuth';
 
@@ -18,12 +9,17 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const { login } = useAuth();
+  const { login, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  // si vuelvo atras en el navegador y estoy logeado, que deslogue
+  useEffect(() => {
+    if (isAuthenticated) {
+      logout();
+    }
+  }, []);
   // Maneja el envío del formulario e intenta autenticar contra la API
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -32,10 +28,7 @@ export default function Login() {
       await login(email, password);
       navigate('/', { replace: true }); // Redirige a la ruta raíz para evaluar permisos
     } catch (err: any) {
-      setError(
-        err.response?.data?.error ||
-          'Credenciales inválidas o error de conexión'
-      );
+      setError(err.response?.data?.error || 'Credenciales inválidas o error de conexión');
     } finally {
       setLoading(false);
     }
@@ -77,34 +70,9 @@ export default function Login() {
 
           {/* Formulario controlado de credenciales */}
           <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              label="Correo electrónico"
-              type="email"
-              autoComplete="email"
-              autoFocus
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              label="Contraseña"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              disabled={loading}
-              sx={{ mt: 3, mb: 1 }}
-            >
+            <TextField margin="normal" required fullWidth label="Correo electrónico" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+            <TextField margin="normal" required fullWidth label="Contraseña" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Button type="submit" fullWidth variant="contained" disabled={loading} sx={{ mt: 3, mb: 1 }}>
               {loading ? 'Ingresando...' : 'Ingresar'}
             </Button>
           </Box>

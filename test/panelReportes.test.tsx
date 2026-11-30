@@ -14,15 +14,15 @@ vi.mock('../src/services/api', () => ({
 
 describe('Panel de Control y Reportes', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it('Panel renderiza KPIs, estados, recaudación por medio y rankings', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       data: {
         actasPorEstado: [
-          { _id: 'pendiente', cantidad: 3, montoAcumulado: 90000 },
-          { _id: 'pagada', cantidad: 2, montoAcumulado: 60000 },
+          { _id: 'pendiente', cantidad: 3, totalMonto: 90000, montoAcumulado: 90000 },
+          { _id: 'pagada', cantidad: 2, totalMonto: 60000, montoAcumulado: 60000 },
         ],
         recaudacion: {
           totalRecaudado: 60000,
@@ -41,7 +41,7 @@ describe('Panel de Control y Reportes', () => {
     await waitFor(() => {
       expect(screen.getByText('Recaudación Efectiva')).toBeInTheDocument();
       expect(screen.getByText('Deuda Exigible')).toBeInTheDocument();
-      expect(screen.getByText('40%')).toBeInTheDocument(); // Tasa recupero: 60000 / 150000
+      expect(screen.getByText('40%')).toBeInTheDocument();
       expect(screen.getByText('Exceso de velocidad')).toBeInTheDocument();
       expect(screen.getByText('Av. Libertador 1500')).toBeInTheDocument();
     });
@@ -55,13 +55,23 @@ describe('Panel de Control y Reportes', () => {
             vehiculo: { _id: 'v1', patente: 'AA123BB', marca: 'Ford', modelo: 'Fiesta' },
             deudaTotal: 50000,
             cantidadActasImpagas: 1,
-            actasDetalle: [{ id: 'a1', numeroActa: 'ACTA-2026-001', monto: 50000, estado: 'pendiente', fechaHora: '2026-05-01' }],
+            actasDetalle: [{ id: 'a1', numeroActa: 'ACTA-2026-001', monto: 50000, estado: 'pendiente', fechaHora: '2026-05-01T10:00:00.000Z' }],
           },
         });
       }
       if (url === '/titulares') {
         return Promise.resolve({
-          data: [{ _id: 't1', esPersonaJuridica: false, nombre: 'Carlos', apellido: 'Gómez', dni: '25111222', domicilio: 'Soler 10', email: 'c@mail.com' }],
+          data: [
+            {
+              _id: 't1',
+              esPersonaJuridica: false,
+              nombre: 'Carlos',
+              apellido: 'Gómez',
+              dni: '25111222',
+              domicilio: 'Soler 10',
+              email: 'c@mail.com',
+            },
+          ],
         });
       }
       if (url === '/panel/deuda/titular/t1') {
@@ -69,26 +79,22 @@ describe('Panel de Control y Reportes', () => {
           data: { titularId: 't1', deudaTotal: 50000, cantidadActasImpagas: 1, vehiculosAsociados: 1 },
         });
       }
-      return Promise.resolve({ data: null });
+      return Promise.reject(new Error(`URL no mockeada: ${url}`));
     });
 
     render(<Reportes />);
 
     // 1. Consulta por patente
-    fireEvent.change(screen.getByLabelText(/Dominio \(ej\. AA123BB\)/i), { target: { value: 'aa123bb' } });
+    fireEvent.change(screen.getByLabelText(/Dominio \(ej\. AA123BB\)/i), { target: { value: 'AA123BB' } });
     fireEvent.click(screen.getAllByRole('button', { name: /Consultar/i })[0]);
 
-    await waitFor(() => {
-      expect(screen.getByText(/AA123BB — Ford Fiesta/)).toBeInTheDocument();
-      expect(screen.getByText('ACTA-2026-001')).toBeInTheDocument();
-    });
+    expect(await screen.findByText(/AA123BB — Ford Fiesta/)).toBeInTheDocument();
+    expect(screen.getByText('ACTA-2026-001')).toBeInTheDocument();
 
-    // 2. Consulta por titular
+    // 2. Consulta por titular (1 coincidencia -> selección automática y consulta inmediata)
     fireEvent.change(screen.getByLabelText(/Buscar por DNI, CUIT o Nombre/i), { target: { value: '25111222' } });
     fireEvent.click(screen.getByRole('button', { name: /^Buscar$/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText('Deuda Consolidada Total')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Deuda Consolidada Total')).toBeInTheDocument();
   });
 });

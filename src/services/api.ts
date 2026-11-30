@@ -16,7 +16,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    //cuando hay error de red o no tegno respuesta
+    const sinConexion = !error.response || error.code === 'ERR_NETWORK';
+    const noAutorizado = error.response?.status === 401;
+
+    if (sinConexion || noAutorizado) {
       clearSession();
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';

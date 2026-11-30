@@ -17,6 +17,10 @@ vi.mock('../src/services/api', () => ({
   },
 }));
 
+vi.mock('qrcode.react', () => ({
+  QRCodeSVG: ({ value }: { value: string }) => <div data-testid="qr-pago">{value}</div>,
+}));
+
 vi.mock('react-barcode', () => ({
   default: ({ value }: { value: string }) => <div data-testid="barcode">{value}</div>,
 }));

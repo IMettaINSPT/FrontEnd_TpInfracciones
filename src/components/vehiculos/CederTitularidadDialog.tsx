@@ -2,7 +2,7 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Grid, IconButton, Stack, TextField, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
-import type { INuevoTitular, ITitular,IAjustePorcentajeTitular, ITitularVinculado } from '../../types';
+import type { IAjustePorcentajeTitular, INuevoTitular, ITitular, ITitularVinculado } from '../../types';
 import { crearTitular } from '../../services/titulares';
 import { formatearNombreTitular } from '../../utils/formatters';
 import { MensajeError } from '../../utils/errorHandler';
@@ -51,15 +51,17 @@ export function CederTitularidadDialog({ open, titularesActuales, titularCedente
   }, [open, titularesActuales, titularCedente]);
 
   const suma = filas.reduce((acc, f) => acc + (Number(f.porcentaje) || 0), 0);
+  const sumaInvalida = suma <= 0 || suma > 100 || filas.some((f) => Number(f.porcentaje) <= 0);
 
   const agregarTitular = (t: ITitular) => {
     if (!filas.some((f) => f.titularId === t._id)) {
-      setFilas((prev) => [...prev, { titularId: t._id, nombre: formatearNombreTitular(t), porcentaje: Math.max(0, 100 - suma) }]);
+      setFilas((prev) => [...prev, { titularId: t._id, nombre: formatearNombreTitular(t), porcentaje: Math.max(1, 100 - suma) }]);
     }
   };
 
   const handleCrearNuevo = async (datos: INuevoTitular) => {
     setGuardandoNuevo(true);
+    setErrLocal(null);
     try {
       const { titular } = await crearTitular(datos);
       agregarTitular(titular);
@@ -73,7 +75,7 @@ export function CederTitularidadDialog({ open, titularesActuales, titularCedente
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (suma !== 100 || filas.length === 0) return;
+    if (sumaInvalida || filas.length === 0) return;
     await onConfirmar({
       titularCedenteId: titularCedente?._id,
       motivo: motivo.trim() || 'Ajuste de porcentajes de titularidad',
@@ -92,6 +94,7 @@ export function CederTitularidadDialog({ open, titularesActuales, titularCedente
                 {error || errLocal}
               </Alert>
             )}
+
             {titularCedente && (
               <>
                 <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 700 }}>
@@ -153,9 +156,14 @@ export function CederTitularidadDialog({ open, titularesActuales, titularCedente
               </Grid>
             ))}
 
-            {suma !== 100 && (
-              <Alert severity="warning" sx={{ mt: 1 }}>
-                La suma debe ser exactamente <strong>100%</strong> (diferencia: {100 - suma}%).
+            {suma > 100 && (
+              <Alert severity="error" sx={{ mt: 1 }}>
+                La suma total es <strong>{suma}%</strong> y no puede superar el 100%.
+              </Alert>
+            )}
+            {suma > 0 && suma < 100 && (
+              <Alert severity="info" sx={{ mt: 1 }}>
+                Titularidad asignada: <strong>{suma}%</strong> (queda un {100 - suma}% sin asignar).
               </Alert>
             )}
             {titularCedente && <TextField size="small" fullWidth required label="Motivo / N° Boleto de transferencia *" value={motivo} onChange={(e) => setMotivo(e.target.value)} sx={{ mt: 2 }} />}
@@ -164,12 +172,13 @@ export function CederTitularidadDialog({ open, titularesActuales, titularCedente
             <Button onClick={onClose} disabled={loading}>
               Cancelar
             </Button>
-            <Button type="submit" variant="contained" disabled={loading || suma !== 100 || filas.length === 0 || (Boolean(titularCedente) && !motivo.trim())}>
+            <Button type="submit" variant="contained" disabled={loading || sumaInvalida || filas.length === 0 || (Boolean(titularCedente) && !motivo.trim())}>
               {loading ? 'Guardando...' : 'Confirmar'}
             </Button>
           </DialogActions>
         </form>
       </Dialog>
+
       <TitularModal open={modalNuevo} loading={guardandoNuevo} error={errLocal} onClose={() => setModalNuevo(false)} onSubmit={handleCrearNuevo} />
     </>
   );
