@@ -12,12 +12,7 @@ export default function Login() {
   const { login, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // si vuelvo atras en el navegador y estoy logeado, que deslogue
-  useEffect(() => {
-    if (isAuthenticated) {
-      logout();
-    }
-  }, []);
+  
   // Maneja el envío del formulario e intenta autenticar contra la API
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();

@@ -3,8 +3,12 @@ import { getToken, clearSession } from './auth';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000',
+  headers: {
+    'Content-Type': 'application/json',
+  },
 });
 
+// Adjunta el JWT en cada petición si existe sesión activa
 api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) {
@@ -13,19 +17,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Cierra sesión y redirige al login ante token expirado (401) o caída de conexión
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    //cuando hay error de red o no tegno respuesta
-    const sinConexion = !error.response || error.code === 'ERR_NETWORK';
-    const noAutorizado = error.response?.status === 401;
+    const esLogin = error.config?.url?.includes('/auth/login');
 
-    if (sinConexion || noAutorizado) {
+    if (!esLogin && (!error.response || error.response.status === 401)) {
       clearSession();
       if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
+        window.location.replace('/login');
       }
     }
+
     return Promise.reject(error);
   }
 );

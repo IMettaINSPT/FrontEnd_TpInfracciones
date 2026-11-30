@@ -15,7 +15,7 @@ import { InfraccionDetalle } from './routes/InfraccionDetalle';
 import { VehiculosList } from './routes/VehiculosList';
 import { VehiculoDetalle } from './routes/VehiculoDetalle';
 import { PerfilesList } from './routes/PerfilesList';
-
+import { UsuariosList } from './routes/UsuariosList';
 const Placeholder = ({ title }: { title: string }) => (
   <Box>
     <Typography variant="h4" gutterBottom>
@@ -70,7 +70,7 @@ export default function App() {
 
                 {/* 10 y 11. Usuarios y Perfiles */}
                 <Route element={<RequirePermission permiso="usuarios:gestionar" />}>
-                  <Route path="/usuarios" element={<Placeholder title="Usuarios" />} />
+                  <Route path="/usuarios" element={<UsuariosList />} />
                 </Route>
 
                 <Route element={<RequirePermission permiso="perfiles:gestionar" />}>

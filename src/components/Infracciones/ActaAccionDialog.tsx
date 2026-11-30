@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import {Button,Dialog,DialogActions,DialogContent,DialogTitle,TextField} from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material';
 
 interface ActaAccionDialogProps {
   open: boolean;
@@ -8,12 +8,12 @@ interface ActaAccionDialogProps {
   textoBotonConfirmar: string;
   colorBoton?: 'primary' | 'error' | 'secondary';
   loading: boolean;
+  error?: string | null;
   onClose: () => void;
   onConfirmar: (motivo: string) => Promise<void>;
 }
 
-export function ActaAccionDialog({open,titulo,etiquetaCampo,textoBotonConfirmar,colorBoton = 'primary',loading,onClose,onConfirmar}
-  : ActaAccionDialogProps) {
+export function ActaAccionDialog({ open, titulo, etiquetaCampo, textoBotonConfirmar, colorBoton = 'primary', loading, onClose, onConfirmar }: ActaAccionDialogProps) {
   const [motivo, setMotivo] = useState('');
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
@@ -33,28 +33,13 @@ export function ActaAccionDialog({open,titulo,etiquetaCampo,textoBotonConfirmar,
       <form onSubmit={handleSubmit}>
         <DialogTitle>{titulo}</DialogTitle>
         <DialogContent>
-          <TextField
-            autoFocus
-            margin="dense"
-            label={etiquetaCampo}
-            fullWidth
-            multiline
-            rows={3}
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            required
-          />
+          <TextField autoFocus margin="dense" label={etiquetaCampo} fullWidth multiline rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} required />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={handleCancelar} disabled={loading}>
             Cancelar
           </Button>
-          <Button
-            type="submit"
-            variant="contained"
-            color={colorBoton}
-            disabled={loading || !motivo.trim()}
-          >
+          <Button type="submit" variant="contained" color={colorBoton} disabled={loading || !motivo.trim()}>
             {loading ? 'Procesando...' : textoBotonConfirmar}
           </Button>
         </DialogActions>

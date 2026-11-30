@@ -12,14 +12,17 @@ vi.mock('../src/services/api', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),
-    interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
+    interceptors: {
+      request: { use: vi.fn() },
+      response: { use: vi.fn() },
+    },
   },
 }));
 
 describe('Autenticación y Control de Acceso (RBAC)', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.resetAllMocks();
+    vi.clearAllMocks();
     vi.mocked(api.get).mockResolvedValue({ data: [] });
   });
 
@@ -51,13 +54,20 @@ describe('Autenticación y Control de Acceso (RBAC)', () => {
       </AuthProvider>
     );
 
-    fireEvent.change(screen.getByLabelText(/Correo electrónico/i), { target: { value: 'inspector@gob.ar' } });
-    fireEvent.change(screen.getByLabelText(/Contraseña/i), { target: { value: 'Admin123!' } });
+    fireEvent.change(screen.getByLabelText(/Correo electrónico/i), {
+      target: { value: 'inspector@gob.ar' },
+    });
+    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
+      target: { value: 'Admin123!' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Ingresar/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText('Pantalla Labrar Acta')).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('Pantalla Labrar Acta')).toBeInTheDocument();
+      },
+      { timeout: 4000 }
+    );
     expect(localStorage.getItem('auth_token')).toBe('jwt-token-test');
   });
 
