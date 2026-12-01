@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { AppBar,Box,CssBaseline,Drawer,List,ListItem,ListItemButton,ListItemIcon,ListItemText,Toolbar,Typography,Button,Divider} from '@mui/material';
+import { AppBar, Box, CssBaseline, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography, Button, Divider } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
@@ -48,10 +48,7 @@ export default function Layout() {
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
 
-      <AppBar
-        position="fixed"
-        sx={{ width: `calc(100% - ${DRAWER_WIDTH}px)`, ml: `${DRAWER_WIDTH}px` }}
-      >
+      <AppBar position="fixed" sx={{ width: `calc(100% - ${DRAWER_WIDTH}px)`, ml: `${DRAWER_WIDTH}px` }}>
         <Toolbar>
           <Typography variant="h6" noWrap sx={{ flexGrow: 1 }}>
             Gestión de Infracciones

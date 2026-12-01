@@ -16,6 +16,10 @@ import { VehiculosList } from './routes/VehiculosList';
 import { VehiculoDetalle } from './routes/VehiculoDetalle';
 import { PerfilesList } from './routes/PerfilesList';
 import { UsuariosList } from './routes/UsuariosList';
+import { PagosList } from './routes/PagosList';
+import { NuevoPago } from './routes/NuevoPago';
+import { PagoDetalle } from './routes/PagoDetalle';
+
 const Placeholder = ({ title }: { title: string }) => (
   <Box>
     <Typography variant="h4" gutterBottom>
@@ -60,7 +64,11 @@ export default function App() {
 
                 {/* 7 y 8. Pagos / Caja */}
                 <Route element={<RequirePermission permiso="pago:ver" />}>
-                  <Route path="/pagos" element={<Placeholder title="Pagos / Caja" />} />
+                  <Route path="/pagos" element={<PagosList />} />
+                  <Route path="/pagos/:id" element={<PagoDetalle />} />
+                </Route>
+                <Route element={<RequirePermission permiso="pago:crear" />}>
+                  <Route path="/pagos/nuevo" element={<NuevoPago />} />
                 </Route>
 
                 {/* 9. Padrón de Titulares y Vehículos */}
