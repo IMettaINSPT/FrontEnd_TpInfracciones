@@ -58,7 +58,7 @@ export const ComprobantePagoCard = forwardRef<HTMLDivElement, ComprobantePagoCar
         <TableHead>
           <TableRow>
             <TableCell>N° Acta</TableCell>
-            <TableCell>Dominio</TableCell>
+            <TableCell>Patente</TableCell>
             <TableCell>Concepto / Falta</TableCell>
             <TableCell align="right">Importe</TableCell>
           </TableRow>

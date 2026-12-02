@@ -39,14 +39,14 @@ export function ReporteDeudaPatente() {
         Deuda por Patente de Vehículo
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Consultá el total exigible de actas impagas asociadas a un dominio.
+        Consultá el total exigible de actas impagas asociadas a un patente.
       </Typography>
 
       <Box component="form" onSubmit={handleBuscar} sx={{ display: 'flex', gap: 1, mb: 2 }}>
         <TextField
           size="small"
           fullWidth
-          label="Dominio (ej. AA123BB)"
+          label="Patente (ej. AA123BB)"
           value={patente}
           onChange={(e) => setPatente(e.target.value.toUpperCase())}
         />

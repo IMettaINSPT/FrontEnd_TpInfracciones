@@ -31,7 +31,7 @@ export function VehiculoPatenteLookup({ vehiculoSeleccionado,loading,error, onBu
           sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}
         >
           <TextField
-            label="Patente / Dominio"
+            label="Patente"
             placeholder="Ej: AA123BB o ABC123"
             value={patenteInput}
             onChange={(e) => setPatenteInput(e.target.value.toUpperCase())}

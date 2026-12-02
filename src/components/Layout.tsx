@@ -45,7 +45,7 @@ export default function Layout() {
                 : '/';
 
   const navItems: NavItem[] = [
-    { label: 'Panel de Control', to: '/panel', icon: <DashboardIcon />, visible: hasPermission('panel:ver') },
+   
     {
       label: 'Infracciones',
       to: '/infracciones',

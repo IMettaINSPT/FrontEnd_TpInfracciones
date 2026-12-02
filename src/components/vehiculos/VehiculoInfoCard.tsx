@@ -21,7 +21,6 @@ export function VehiculoInfoCard({ vehiculo, puedeEditar, onEditar, onAbrirBaja0
           <Box>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <Typography variant="overline" color="text.secondary">
-                Dominio / Patente
               </Typography>
               <Chip size="small" label={esActivo ? 'ACTIVO' : 'BAJA'} color={esActivo ? 'success' : 'error'} variant="outlined" />
             </Stack>

@@ -102,7 +102,7 @@ describe('Panel de Control y Reportes', () => {
 
     render(<Reportes />);
 
-    fireEvent.change(screen.getByLabelText(/Dominio \(ej\. AA123BB\)/i), {
+    fireEvent.change(screen.getByLabelText(/Patente \(ej\. AA123BB\)/i), {
       target: { value: 'AA123BB' },
     });
     fireEvent.click(screen.getAllByRole('button', { name: /Consultar/i })[0]);

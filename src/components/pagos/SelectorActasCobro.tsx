@@ -37,7 +37,7 @@ export function SelectorActasCobro({ actasDisponibles, seleccionadasIds, onCarga
 
       onCargarActas(filtradas);
       if (filtradas.length === 0) {
-        setError('No se encontraron actas impagas exigibles para ese dominio o número de acta.');
+        setError('No se encontraron actas impagas exigibles para esa patente o número de acta.');
       }
     } catch (err) {
       setError(MensajeError(err, 'Error al consultar infracciones impagas.'));

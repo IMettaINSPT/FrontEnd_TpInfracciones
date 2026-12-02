@@ -78,12 +78,7 @@ export function NuevaInfraccion() {
   };
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      <EncabezadoPagina
-        titulo="Labrar Acta de Infracción"
-        subtitulo="Busque el dominio del vehículo infractor y seleccione la falta constatada."
-        volverA={puedeVerListado ? '/infracciones' : '/'}
-        textoVolver={puedeVerListado ? 'Volver al Listado' : 'Volver al Inicio'}
-      />
+      <EncabezadoPagina titulo="Labrar Acta de Infracción" subtitulo="Busque la patente del vehículo infractor y seleccione la falta constatada." />
 
       {actaCreada && vehiculo ? (
         <ActaConfirmacionCard acta={actaCreada} vehiculo={vehiculo} onNuevaActa={handleLimpiarVehiculo} />

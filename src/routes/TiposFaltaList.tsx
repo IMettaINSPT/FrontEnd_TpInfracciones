@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, InputAdornment, Paper, Stack, TextField } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
+import SearchIcon from '@mui/icons-material/Search';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { useFetch } from '../hooks/useFetch';
 import { actualizarTipoFalta, crearTipoFalta, listarTiposFaltaAdmin } from '../services/tiposFalta';
 import type { INuevoTipoFalta, ITipoFalta } from '../types';
+import { EncabezadoPagina } from '../components/common/EncabezadoPagina';
+import { TiposFaltaTabla } from '../components/faltas/TiposFaltaTabla';
 import { TipoFaltaModal } from '../components/faltas/TipoFaltaModal';
 import { ImportarFaltasExcelModal } from '../components/faltas/ImportarFaltasExcelModal';
-import { formatearMoneda } from '../utils/formatters';
 import { MensajeError } from '../utils/errorHandler';
-import { EncabezadoPagina } from '../components/common/EncabezadoPagina';
 
 export function TiposFaltaList() {
   const { data: faltas, loading, error, recargar } = useFetch<ITipoFalta[]>(listarTiposFaltaAdmin, []);
@@ -68,7 +68,7 @@ export function TiposFaltaList() {
     <Box>
       <EncabezadoPagina
         titulo="Nomenclador y Tarifario de Multas"
-        subtitulo="Administración individual y actualización masiva por Excel de tipos de infracción."
+        subtitulo="Administración de tipos de infracción."
         accion={
           <Stack direction="row" spacing={1.5}>
             <Button variant="outlined" startIcon={<UploadFileIcon />} onClick={() => setModalExcelOpen(true)} sx={{ whiteSpace: 'nowrap' }}>
@@ -82,7 +82,23 @@ export function TiposFaltaList() {
       />
 
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-        <TextField size="small" fullWidth label="Buscar por código o descripción" placeholder="Ej: ART-101 o velocidad..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        <TextField
+          size="small"
+          fullWidth
+          label="Buscar por código o descripción"
+          placeholder="Ej: ART-101 o velocidad..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon color="action" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
       </Paper>
 
       {error && (
@@ -96,46 +112,7 @@ export function TiposFaltaList() {
           <CircularProgress />
         </Paper>
       ) : (
-        <TableContainer component={Paper} variant="outlined">
-          <Table sx={{ minWidth: 700 }}>
-            <TableHead>
-              <TableRow sx={{ bgcolor: 'grey.50' }}>
-                <TableCell sx={{ fontWeight: 700, width: 140 }}>Código</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Descripción</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, width: 180 }}>
-                  Monto Tarifario
-                </TableCell>
-                <TableCell align="center" sx={{ fontWeight: 700, width: 120 }}>
-                  Estado
-                </TableCell>
-                <TableCell align="center" sx={{ fontWeight: 700, width: 100 }}>
-                  Editar
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {faltasFiltradas.map((falta) => (
-                <TableRow key={falta._id} hover>
-                  <TableCell sx={{ fontWeight: 700 }}>{falta.codigo}</TableCell>
-                  <TableCell>{falta.descripcion}</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, color: 'primary.main' }}>
-                    {formatearMoneda(falta.montoTarifario)}
-                  </TableCell>
-                  <TableCell align="center">
-                    <Chip size="small" label={falta.activo ? 'Activo' : 'Inactivo'} color={falta.activo ? 'success' : 'default'} />
-                  </TableCell>
-                  <TableCell align="center">
-                    <Tooltip title="Editar precio o descripción">
-                      <IconButton size="small" onClick={() => abrirModalEditar(falta)}>
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <TiposFaltaTabla faltas={faltasFiltradas} onEditar={abrirModalEditar} />
       )}
 
       <TipoFaltaModal open={modalFormOpen} faltaEditar={faltaEditar} faltasExistentes={faltas ?? []} loading={guardando} errorServidor={errorModal} onClose={() => setModalFormOpen(false)} onSubmit={handleGuardarIndividual} />

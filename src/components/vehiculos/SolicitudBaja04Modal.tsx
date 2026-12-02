@@ -61,7 +61,7 @@ export function SolicitudBaja04Modal({ open, vehiculo, loading, error, onClose, 
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>"E" AUTOMOTOR</Typography>
           <Grid container spacing={2} sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1, mb: 2 }}>
-            <CampoDetalle etiqueta="DOMINIO" valor={vehiculo.patente} sm={3} />
+            <CampoDetalle etiqueta="PATENTE" valor={vehiculo.patente} sm={3} />
             <CampoDetalle etiqueta="MARCA" valor={vehiculo.marca} sm={3} />
             <CampoDetalle etiqueta="MODELO" valor={vehiculo.modelo} sm={3} />
             <CampoDetalle etiqueta="AÑO" valor={String(vehiculo.anio)} sm={3} />

@@ -131,7 +131,7 @@ describe('Modulo de Infracciones', () => {
       </AuthProvider>
     );
 
-    fireEvent.change(screen.getByLabelText(/Patente \/ Dominio/i), { target: { value: 'AA123BB' } });
+    fireEvent.change(screen.getByLabelText(/^Patente$/i), { target: { value: 'AA123BB' } });
     fireEvent.click(screen.getByRole('button', { name: /Buscar Vehículo/i }));
 
     expect(await screen.findByText(/Toyota Corolla/i)).toBeInTheDocument();

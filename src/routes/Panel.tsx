@@ -38,7 +38,7 @@ export default function Panel() {
         </Box>
       ) : (
         <>
-          <EncabezadoPagina titulo="Panel de Control" subtitulo="Indicadores generales de infracciones, recaudación y puntos críticos." mostrarVolver={false} />
+          <EncabezadoPagina titulo="Panel de Control" subtitulo="Indicadores generales de infracciones, recaudación y puntos críticos." />
           <PanelKpiCards {...kpis} />
 
           <Grid container spacing={3} sx={{ mb: 3 }}>

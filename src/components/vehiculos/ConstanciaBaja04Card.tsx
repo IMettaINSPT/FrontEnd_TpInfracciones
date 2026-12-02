@@ -30,7 +30,7 @@ export function ConstanciaBaja04Card({ vehiculo }: ConstanciaBaja04CardProps) {
                 DNRPA — Constancia Digital de Solicitud Tipo "04"
               </Typography>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                Baja de Automotor — Dominio {vehiculo.patente}
+                Baja de Automotor — Patente {vehiculo.patente}
               </Typography>
             </Box>
             <Chip label="BAJA DEFINITIVA" color="error" size="small" />
