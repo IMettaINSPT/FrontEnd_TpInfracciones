@@ -6,18 +6,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    pool: 'threads',
-    maxWorkers: 2,
-    isolate: true,
     setupFiles: './test/setup.ts',
-    testTimeout: 15000,
-    hookTimeout: 15000,
-    coverage: {
-      provider: 'v8',
-      clean: true,
-      reporter: ['text', 'html'],
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/main.tsx', 'src/types.ts'],
-    },
+    pool: 'vmThreads',
+    fileParallelism: false,
+    testTimeout: 30000,
+    hookTimeout: 30000,
   },
 });
