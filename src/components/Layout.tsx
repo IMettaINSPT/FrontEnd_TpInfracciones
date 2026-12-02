@@ -28,24 +28,15 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const rutaBase = hasPermission('panel:ver')
-    ? '/panel'
-    : hasPermission('infraccion:ver')
-      ? '/infracciones'
-      : hasPermission('infraccion:crear')
-        ? '/infracciones/nueva'
-        : hasPermission('pago:ver')
-          ? '/pagos'
-          : hasPermission('vehiculo:ver')
-            ? '/vehiculos'
-            : hasPermission('faltas:gestionar')
-              ? '/tipos-falta'
-              : hasPermission('deuda:consultar')
-                ? '/reportes'
-                : '/';
+  const rutaBase = '/panel';
 
   const navItems: NavItem[] = [
-   
+    {
+      label: 'Panel de Control',
+      to: '/panel',
+      icon: <DashboardIcon />,
+      visible: true,
+    },
     {
       label: 'Infracciones',
       to: '/infracciones',
@@ -88,10 +79,11 @@ export default function Layout() {
             {user?.nombre}
           </Typography>
 
-          <Button color="inherit" startIcon={<HomeIcon />} onClick={handleIrHome} disabled={estaEnHome} sx={{ mr: 1 }}>
-            Home
-          </Button>
-
+          {!estaEnHome ? (
+            <Button color="inherit" startIcon={<HomeIcon />} onClick={handleIrHome} sx={{ mr: 1 }}>
+              Home
+            </Button>
+          ) : null}
           <Button color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout}>
             Salir
           </Button>

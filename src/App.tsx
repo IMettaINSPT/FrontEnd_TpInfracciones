@@ -30,7 +30,7 @@ const Placeholder = ({ title }: { title: string }) => (
   </Box>
 );
 
-export default function App() {
+export  function App() {
   return (
     <ThemeProvider theme={theme}>
       <AuthProvider>
@@ -45,9 +45,8 @@ export default function App() {
                 <Route path="/" element={<HomeRedirect />} />
 
                 {/* 1, 2 y 3. Panel de Control, Reportes y Nomenclador */}
-                <Route element={<RequirePermission permiso="panel:ver" />}>
                   <Route path="/panel" element={<Panel />} />
-                </Route>
+                  
                 <Route element={<RequirePermission permiso="deuda:consultar" />}>
                   <Route path="/reportes" element={<Reporte />} />
                 </Route>

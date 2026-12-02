@@ -26,7 +26,7 @@ describe('Autenticación y Control de Acceso (RBAC)', () => {
     vi.mocked(api.get).mockResolvedValue({ data: [] });
   });
 
-  it('Login autentica contra /auth/login, guarda sesión y redirige según permisos', async () => {
+  it('Login autentica contra /auth/login, guarda sesión y redirige al Panel de Control', async () => {
     vi.mocked(api.post).mockResolvedValue({
       data: {
         token: 'jwt-token-test',
@@ -35,7 +35,7 @@ describe('Autenticación y Control de Acceso (RBAC)', () => {
           email: 'inspector@gob.ar',
           nombre: 'Inspector Calle',
           perfilId: 'p1',
-          permisos: ['infraccion:crear'],
+          permisos: ['panel:inspector', 'infraccion:crear'],
         },
       },
     });
@@ -47,7 +47,7 @@ describe('Autenticación y Control de Acceso (RBAC)', () => {
             <Route path="/login" element={<Login />} />
             <Route element={<RequireAuth />}>
               <Route path="/" element={<HomeRedirect />} />
-              <Route path="/infracciones/nueva" element={<div>Pantalla Labrar Acta</div>} />
+              <Route path="/panel" element={<div>Pantalla Panel Adaptativo</div>} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -64,7 +64,7 @@ describe('Autenticación y Control de Acceso (RBAC)', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText('Pantalla Labrar Acta')).toBeInTheDocument();
+        expect(screen.getByText('Pantalla Panel Adaptativo')).toBeInTheDocument();
       },
       { timeout: 4000 }
     );

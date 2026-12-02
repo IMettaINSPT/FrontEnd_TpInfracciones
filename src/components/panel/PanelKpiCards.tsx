@@ -30,7 +30,7 @@ export function PanelKpiCards({totalRecaudado,montoAcumulado,cantidadExigibles,t
 
       <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
         <KpiCard
-          titulo="Deuda Exigible"
+          titulo="Deuda Pendiente"
           valor={formatearMoneda(montoAcumulado)}
           subtitulo={`${cantidadExigibles} actas pendientes de cobro`}
           colorValor="warning.main"

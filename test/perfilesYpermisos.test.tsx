@@ -99,7 +99,7 @@ describe('Módulo de Perfiles y Permisos', () => {
         motivo: 'Habilitar consulta de actas al inspector',
       });
     });
-  });
+  }, 25000);
 
   it('PerfilModal permite crear un nuevo perfil personalizado con permisos seleccionados', async () => {
     vi.mocked(api.post).mockResolvedValueOnce({

@@ -22,7 +22,9 @@ export function PanelRankings({ topFaltas, zonasCriticas }: PanelRankingsProps) 
               <TableRow>
                 <TableCell>Tipo de Falta</TableCell>
                 <TableCell align="right">Actas</TableCell>
-                <TableCell align="right">Monto</TableCell>
+                {topFaltas.some((f) => f.montoTotal > 0) && (
+                  <TableCell align="right">Monto</TableCell>
+                )}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -31,7 +33,9 @@ export function PanelRankings({ topFaltas, zonasCriticas }: PanelRankingsProps) 
                   <TableRow key={falta._id}>
                     <TableCell>{falta._id}</TableCell>
                     <TableCell align="right">{falta.cantidad}</TableCell>
-                    <TableCell align="right">{formatearMoneda(falta.montoTotal)}</TableCell>
+                    {topFaltas.some((f) => f.montoTotal > 0) && (
+                      <TableCell align="right">{formatearMoneda(falta.montoTotal)}</TableCell>
+                    )}
                   </TableRow>
                 ))
               ) : (

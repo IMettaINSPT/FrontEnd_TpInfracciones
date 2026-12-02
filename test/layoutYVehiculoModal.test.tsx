@@ -19,6 +19,7 @@ vi.mock('../src/services/api', () => ({
 
 describe('Layout Principal y Redirección Inicial', () => {
   beforeEach(() => {
+    localStorage.clear();
     mockGet.mockReset();
     mockGet.mockResolvedValue({ data: [] });
   });
@@ -32,15 +33,7 @@ describe('Layout Principal y Redirección Inicial', () => {
         email: 'admin@gob.ar',
         nombre: 'Administrador General',
         perfilId: 'p1',
-        permisos: [
-          'panel:ver',
-          'infraccion:ver',
-          'pago:ver',
-          'vehiculo:ver',
-          'titular:ver',
-          'usuario:ver',
-          'perfiles:gestionar',
-        ],
+        permisos: ['panel:admin', 'infraccion:ver', 'pago:ver', 'vehiculo:ver', 'titular:ver', 'usuarios:gestionar', 'perfiles:gestionar'],
       })
     );
 
@@ -59,6 +52,7 @@ describe('Layout Principal y Redirección Inicial', () => {
 
     expect(await screen.findByText('Contenido Panel')).toBeInTheDocument();
     expect(screen.getByText('Administrador General')).toBeInTheDocument();
+    expect(screen.getByText('Panel de Control')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Salir/i }));
     await waitFor(() => {
@@ -66,7 +60,7 @@ describe('Layout Principal y Redirección Inicial', () => {
     });
   });
 
-  it('HomeRedirect redirige a /pagos cuando el operador solo tiene permiso de caja', async () => {
+  it('HomeRedirect redirige a /panel para usuarios operativos autenticados', async () => {
     localStorage.setItem('auth_token', 'token-cajero');
     localStorage.setItem(
       'auth_user',
@@ -75,7 +69,7 @@ describe('Layout Principal y Redirección Inicial', () => {
         email: 'cajero@gob.ar',
         nombre: 'Cajero',
         perfilId: 'p2',
-        permisos: ['pago:ver'],
+        permisos: ['panel:administrativo', 'pago:ver'],
       })
     );
 
@@ -84,12 +78,12 @@ describe('Layout Principal y Redirección Inicial', () => {
         <MemoryRouter initialEntries={['/']}>
           <Routes>
             <Route path="/" element={<HomeRedirect />} />
-            <Route path="/pagos" element={<div>Vista Caja Pagos</div>} />
+            <Route path="/panel" element={<div>Panel Adaptativo Caja</div>} />
           </Routes>
         </MemoryRouter>
       </AuthProvider>
     );
 
-    expect(await screen.findByText('Vista Caja Pagos')).toBeInTheDocument();
+    expect(await screen.findByText('Panel Adaptativo Caja')).toBeInTheDocument();
   });
 });

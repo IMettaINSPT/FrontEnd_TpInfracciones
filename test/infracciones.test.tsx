@@ -86,7 +86,7 @@ describe('Modulo de Infracciones', () => {
     expect(await screen.findByText('ACTA-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('ACTA-2026-0002')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Buscar acta/i), { target: { value: 'ZZ999YY' } });
+    fireEvent.change(screen.getByLabelText(/Buscar por N° Acta, Patente, Falta o Lugar/i), { target: { value: 'ZZ999YY' } });
     expect(screen.queryByText('ACTA-2026-0001')).not.toBeInTheDocument();
     expect(screen.getByText('ACTA-2026-0002')).toBeInTheDocument();
   });
