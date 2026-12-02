@@ -25,3 +25,4 @@ export const eliminarPerfil = async (perfilId: string): Promise<{ message: strin
   const { data } = await api.delete<{ message: string }>(`/perfiles/${perfilId}`);
   return data;
 };
+

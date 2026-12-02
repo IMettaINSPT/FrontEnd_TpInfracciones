@@ -89,7 +89,7 @@ describe('Módulo de Perfiles y Permisos', () => {
     const checkboxInspector = checkboxesDetalle.find((cb) => !(cb as HTMLInputElement).disabled)!;
     fireEvent.click(checkboxInspector);
 
-    const inputMotivo = await screen.findByLabelText(/Motivo de modificación \(auditoría\)/i);
+    const inputMotivo = await screen.findByLabelText(/Motivo de modificación/i);
     fireEvent.change(inputMotivo, { target: { value: 'Habilitar consulta de actas al inspector' } });
     fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
 

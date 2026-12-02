@@ -4,43 +4,60 @@ GUÍA GENERAL DE EVALUACIÓN DEL SISTEMA
 - El sistema cuenta con 3 perfiles iniciales: Admin del Sistema, Administrativo e Inspector.
 - Si se requiere un conjunto específico de permisos, es posible crear nuevos perfiles (incluso heredando permisos de otro perfil base como punto de partida).
 - Cada usuario tiene asociado un perfil y solo uno.
-- Cada pantalla del menú y cada acción están vinculadas a un permiso específico (por ejemplo: infraccion:crear, infraccion:ver, pago:ver, pago:crear, pago:anular, vehiculo:ver, vehiculo:crear, vehiculo:editar, faltas:gestionar, deuda:consultar, usuarios:gestionar, perfiles:gestionar).
-- Cada perfil posee distintos permisos según su rol, excepto el Admin del Sistema (Root), que posee todos los permisos y se mantiene protegido para no ser alterado ni bloqueado.
+- Cada pantalla del menú y cada acción están vinculadas a un permiso específico (por ejemplo: panel:admin, panel:administrativo, panel:inspector, infraccion:crear, infraccion:ver, infraccion:descargo, infraccion:anular, pago:ver, pago:crear, pago:anular, vehiculo:ver, vehiculo:crear, vehiculo:editar, titular:ver, titular:crear, titular:editar, faltas:gestionar, deuda:consultar, usuarios:gestionar, perfiles:gestionar).
+- Cada perfil posee distintos permisos según su rol, excepto el Admin del Sistema (Root), que posee todos los permisos del sistema y se mantiene protegido para no ser alterado ni bloqueado.
 
 2. MENÚS Y FUNCIONALIDADES POR TIPO DE USUARIO
 
+- Admin del Sistema:
+
+  Accede a todos los módulos del menú y cuenta con todos los permisos de administración y gestión:
+
+  * Panel de Control: visualizar indicadores globales (recaudación efectiva, deuda pendiente, total de actas y tasa de recupero), desglose de actas por estado, recaudación por medio de pago y rankings de infracciones frecuentes y zonas críticas.
+ 
+* Tipos de Multas: listar tipos de infracción con filtro por código o descripción, crear nuevos tipos de multa, editar descripción, monto tarifario y estado activo/inactivo, y realizar importación o actualización masiva desde Excel (.xlsx).
+  
+* Usuarios: listar operadores del sistema, crear nuevos usuarios asignándoles un único perfil, cambiar el perfil asignado a un usuario existente y dar de baja usuarios indicando un motivo administrativo.
+  
+* Perfiles y Permisos: listar perfiles (de sistema y personalizados), crear nuevos perfiles seleccionando permisos por módulo (con opción de heredar los de otro perfil base), editar permisos de los perfiles habilitados (excepto el Admin del Sistema / Root, que está protegido) registrando un motivo de modificación, y eliminar perfiles personalizados.
+  
+* Además accede a la gestión completa de Infracciones, Pagos/Caja, Vehículos/Titulares y Reportes.
+
 - Administrativo:
-  * Infracciones: listar infracciones, filtrar por texto o estado, ver el detalle de un acta, registrar descargos y anular actas.
-  * Pagos: listar pagos, registrar el pago seleccionando infracciones a pagar e ingresando los datos según el medio de pago elegido (tarjeta o billetera virtual), y anular un pago hecho.
-  * Vehículos y Titulares: listar vehículos, registrar vehículos, administrar titulares y porcentajes de titularidad, y tramitar bajas (Formulario 04).
-  * Reportes: consultar deuda por patente y deuda consolidada por titular.
+
+ * Panel de Control: visualizar indicadores operativos generales, desglose de actas por estado, producción diaria (últimos 10 días) y recaudación por medio de pago.
+ 
+* Infracciones: listar todas las infracciones, filtrar por texto, estado o inspector, ver el detalle de un acta, descargar boleta PDF, registrar descargos y anular actas.
+  
+* Pagos: listar pagos, registrar el pago seleccionando infracciones a pagar e ingresando los datos según el medio de pago elegido (tarjeta o billetera virtual), y anular un pago hecho.
+  
+* Vehículos y Titulares: listar vehículos, registrar vehículos, administrar titulares y porcentajes de titularidad, y tramitar bajas registrales (Formulario 04).
+  
+* Reportes: consultar deuda por patente y deuda consolidada por titular.
 
 - Inspector:
-  * Infracciones (Labrar Acta): buscar vehículos por patente y labrar nuevas actas de infracción seleccionando la falta constatada, lugar y fecha/hora.
 
+* Panel de Control: visualizar sus métricas personales (total de actas labradas por su usuario, producción diaria de los últimos 10 días y ranking de infracciones más frecuentes) con acceso directo al labrado.
+  
+* Infracciones (Labrar Acta): consultar el listado de sus propias actas labradas en modo lectura, buscar vehículos por patente y labrar nuevas actas seleccionando la falta constatada, lugar y fecha/hora.
 
-Admin del Sistema:
-  Accede a todos los módulos del menú y cuenta con todos los permisos del sistema a su vez accede a :
+3. SEEDER, USUARIOS Y DATOS DE PRUEBA
+- El sistema dispone de un seeder automático que carga en la base de datos los datos iniciales necesarios para probar el funcionamiento general (perfiles, permisos, catálogo de faltas, vehículos, titulares, infracciones y usuarios).
 
-- Panel de Control: visualizar indicadores generales (recaudación efectiva, deuda exigible, total de actas y tasa de recupero), desglose de actas por estado, recaudación por medio de pago y rankings de infracciones frecuentes y zonas críticas.
+Usuarios de prueba precargados:
 
-- Tipos de Multas: listar tipos de infracción con filtro por código o descripción, crear nuevos tipos de multa, editar descripción, monto tarifario y estado activo/inactivo, y realizar importación o actualización masiva desde Excel.
+Perfil                Usuario                          Contraseña
+-------------------------------------------------------------------
+Admin del Sistema     admin@infracciones.gob.ar        Admin123!
+Administrativo        operador@infracciones.gob.ar     Admin123!
+Inspector             inspector@infracciones.gob.ar    Admin123!
 
-- Usuarios: listar operadores del sistema, crear nuevos usuarios asignándoles un único perfil, cambiar el perfil asignado a un usuario existente y dar de baja usuarios indicando un motivo administrativo.
+Datos de prueba precargados para operar:
+- Patentes activas: AA123BB (titular único), AF456CD (cotitularidad 50% / 50%) y AE789FG (persona jurídica).
+- Titulares de prueba: DNI 30111222, DNI 27333444 y CUIT 30-71234567-9.
 
-- Perfiles y Permisos: listar perfiles (de sistema y personalizados), crear nuevos perfiles seleccionando permisos por módulo (con opción de heredar los de otro perfil base), editar permisos de los perfiles habilitados (excepto el Admin del Sistema / Root, que está protegido) registrando un motivo de modificación, y eliminar perfiles personalizados.
-
-3. SEEDER Y USUARIOS DE PRUEBA
-- El sistema dispone de un seeder para cargar en la base de datos los datos iniciales necesarios para probar el funcionamiento general del sistema (perfiles, permisos, catálogo de faltas, vehículos, titulares, infracciones y usuarios).
-
-usuarios de prueba
-usuario 			contraseña
-
-admin@infracciones.gob.ar       Admin1234!
-operador@infracciones.gob.ar    Admin1234!
-inspector@infracciones.gob.ar   Admin1234!
-
-
-** En la carpeta de test se deja el archivo postman_collection.json con la coleccion de postamn de pruebas de endpoints.
-** Em la carpeta doc (back) / documentacin (en front) se deja la evidencia de las pruebas de coverturas realizadas y documentacion auxiliar que se utilizo para realizar los test y diseñar pantallas.
-** El proyecto utiliza Husky (.husky/pre-commit) para ejecutar automáticamente la suite de tests (npm run test) antes de confirmar cada commit, bloqueando la operación si alguna prueba falla para garantizar la estabilidad del código en el repositorio.
+NOTAS TÉCNICAS DE ENTREGA
+- En la carpeta test del backend se incluye el archivo postman_collection.json con la colección de Postman para probar los endpoints.
+- En la carpeta doc (backend) y (frontend) se adjunta la evidencia de cobertura de pruebas y documentación auxiliar utilizada para los tests y el diseño de pantallas.
+- El proyecto utiliza Husky (.husky/pre-commit) para ejecutar automáticamente la suite de tests (npm run test) antes de confirmar cada commit, bloqueando la operación si alguna prueba falla para garantizar la estabilidad del código en el repositorio.
+-Variables de entorno (.env): Para facilitar la evaluación y puesta en marcha local, tanto el repositorio del backend (.env.development y .env.test) como el del frontend (.env) ya incluyen los archivos .env configurados con la conexión a la base de datos en la nube y las URLs correspondientes, por lo que no es necesario crearlos manualmente.
