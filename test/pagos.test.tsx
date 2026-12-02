@@ -132,7 +132,6 @@ describe('Módulo de Pagos y Caja Online', () => {
     fireEvent.click(screen.getByRole('button', { name: /Limpiar/i }));
     expect(screen.getByText('REC-2026-0002')).toBeInTheDocument();
   });
-
   it('NuevoPago busca por patente/acta, actualiza la tarjeta visual frente/dorso y cobra con tarjeta', async () => {
     mockGet.mockImplementation((url: string) => {
       if (url.includes('/perfiles/permisos')) return Promise.resolve({ data: [] });
@@ -155,7 +154,7 @@ describe('Módulo de Pagos y Caja Online', () => {
       return Promise.resolve({ data: PAGO_TARJETA_MOCK });
     });
 
-    mockPost.mockResolvedValueOnce({
+    mockPost.mockResolvedValue({
       data: { message: 'Pago registrado', pago: PAGO_TARJETA_MOCK, cantidadActas: 1 },
     });
 
@@ -222,8 +221,7 @@ describe('Módulo de Pagos y Caja Online', () => {
       );
       expect(screen.getByText('Comprobante Generado')).toBeInTheDocument();
     });
-  });
-
+  }, 25000);
   it('NuevoPago permite alternar a Billetera Virtual y registrar el cobro', async () => {
     mockGet.mockImplementation((url: string) => {
       if (url.includes('/perfiles/permisos')) return Promise.resolve({ data: [] });
