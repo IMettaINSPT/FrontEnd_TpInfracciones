@@ -26,7 +26,7 @@ export function VehiculoPatenteLookup({ vehiculoSeleccionado,loading,error, onBu
   return (
     <Card variant="outlined" sx={{ mb: 3 }}>
       <CardContent>
-        <Typography variant="h6" gutterBottom>1. Identificación del Vehículo </Typography>
+        <Typography variant="subtitle2" gutterBottom>Identificación del Vehículo </Typography>
         <Box component="form" onSubmit={handleSubmit}
           sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}
         >

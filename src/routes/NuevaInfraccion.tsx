@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Box, Container, Typography } from '@mui/material';
-import type {IInfraccion,INuevaInfraccion,ITipoFalta,IVehiculoPorPatente} from '../types';
-import { buscarVehiculoPorPatente,crearInfraccion,obtenerTiposFalta} from '../services/infracciones';
+import { Container } from '@mui/material';
+import type { IInfraccion, INuevaInfraccion, ITipoFalta, IVehiculoPorPatente } from '../types';
+import { buscarVehiculoPorPatente, crearInfraccion, obtenerTiposFalta } from '../services/infracciones';
 import { VehiculoPatenteLookup } from '../components/Infracciones/VehiculoPatenteLookup';
 import { ActaForm } from '../components/Infracciones/ActaForm';
 import { ActaConfirmacionCard } from '../components/Infracciones/ActaConfirmacionCard';
 import { MensajeError } from '../utils/errorHandler';
+import { useAuth } from '../hooks/useAuth';
+import { EncabezadoPagina } from '../components/common/EncabezadoPagina';
 
 export function NuevaInfraccion() {
   const [tiposFalta, setTiposFalta] = useState<ITipoFalta[]>([]);
@@ -15,6 +17,8 @@ export function NuevaInfraccion() {
   const [error, setError] = useState('');
   const [submittingActa, setSubmittingActa] = useState(false);
   const [actaCreada, setActaCreada] = useState<IInfraccion | null>(null);
+  const { hasPermission } = useAuth();
+  const puedeVerListado = hasPermission('infraccion:ver');
 
   // Carga inicial  de faltas al montar el componente
   useEffect(() => {
@@ -47,11 +51,11 @@ export function NuevaInfraccion() {
     try {
       const data = await buscarVehiculoPorPatente(patente);
       setVehiculo(data);
-      } catch (err: unknown) {
+    } catch (err: unknown) {
       setError(MensajeError(err, 'No se encontró ningún vehículo registrado con esa patente.'));
     } finally {
       setLoading(false);
-    }    
+    }
   };
 
   const handleLimpiarVehiculo = () => {
@@ -74,41 +78,20 @@ export function NuevaInfraccion() {
   };
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          Labrar Acta de Infracción
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Busque el dominio del vehículo infractor y seleccione la falta constatada.
-        </Typography>
-      </Box>
+      <EncabezadoPagina
+        titulo="Labrar Acta de Infracción"
+        subtitulo="Busque el dominio del vehículo infractor y seleccione la falta constatada."
+        volverA={puedeVerListado ? '/infracciones' : '/'}
+        textoVolver={puedeVerListado ? 'Volver al Listado' : 'Volver al Inicio'}
+      />
 
       {actaCreada && vehiculo ? (
-        <ActaConfirmacionCard
-          acta={actaCreada}
-          vehiculo={vehiculo}
-          onNuevaActa={handleLimpiarVehiculo}
-        />
+        <ActaConfirmacionCard acta={actaCreada} vehiculo={vehiculo} onNuevaActa={handleLimpiarVehiculo} />
       ) : (
         <>
-          <VehiculoPatenteLookup
-            vehiculoSeleccionado={vehiculo}
-            loading={loadingVehiculo}
-            error={error}
-            onBuscar={handleBuscarPatente}
-            onLimpiar={handleLimpiarVehiculo}
-          />
+          <VehiculoPatenteLookup vehiculoSeleccionado={vehiculo} loading={loadingVehiculo} error={error} onBuscar={handleBuscarPatente} onLimpiar={handleLimpiarVehiculo} />
 
-          {vehiculo && (
-            <ActaForm
-              vehiculoId={vehiculo._id}
-              tiposFalta={tiposFalta}
-              loadingFaltas={loading}
-              submitting={submittingActa}
-              error={error}
-              onSubmit={handleCrearActa}
-            />
-          )}
+          {vehiculo && <ActaForm vehiculoId={vehiculo._id} tiposFalta={tiposFalta} loadingFaltas={loading} submitting={submittingActa} error={error} onSubmit={handleCrearActa} />}
         </>
       )}
     </Container>

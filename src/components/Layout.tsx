@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { AppBar, Box, CssBaseline, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography, Button, Divider } from '@mui/material';
+import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { AppBar, Box, Button, CssBaseline, Divider, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography } from '@mui/material';
+import HomeIcon from '@mui/icons-material/Home';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import GavelIcon from '@mui/icons-material/Gavel';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-import AddIcon from '@mui/icons-material/Add';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
@@ -18,31 +19,58 @@ interface NavItem {
   label: string;
   to: string;
   icon: ReactNode;
-  permiso: string;
+  visible: boolean;
   end?: boolean;
 }
-
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Panel de Control', to: '/panel', icon: <DashboardIcon />, permiso: 'panel:ver' },
-  { label: 'Reportes', to: '/reportes', icon: <AssessmentIcon />, permiso: 'deuda:consultar' },
-  { label: 'Infracciones', to: '/infracciones', icon: <ReceiptLongIcon />, permiso: 'infraccion:ver', end: true },
-  { label: 'Labrar Acta', to: '/infracciones/nueva', icon: <AddIcon />, permiso: 'infraccion:crear' },
-  { label: 'Pagos / Caja', to: '/pagos', icon: <PaymentsIcon />, permiso: 'pago:ver' },
-  { label: 'Vehículos', to: '/vehiculos', icon: <DirectionsCarIcon />, permiso: 'vehiculo:ver' },
-  { label: 'Usuarios', to: '/usuarios', icon: <ManageAccountsIcon />, permiso: 'usuarios:gestionar' },
-  { label: 'Perfiles y Permisos', to: '/perfiles', icon: <AdminPanelSettingsIcon />, permiso: 'perfiles:gestionar' },
-];
 
 export default function Layout() {
   const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const rutaBase = hasPermission('panel:ver')
+    ? '/panel'
+    : hasPermission('infraccion:ver')
+      ? '/infracciones'
+      : hasPermission('infraccion:crear')
+        ? '/infracciones/nueva'
+        : hasPermission('pago:ver')
+          ? '/pagos'
+          : hasPermission('vehiculo:ver')
+            ? '/vehiculos'
+            : hasPermission('faltas:gestionar')
+              ? '/tipos-falta'
+              : hasPermission('deuda:consultar')
+                ? '/reportes'
+                : '/';
+
+  const navItems: NavItem[] = [
+    { label: 'Panel de Control', to: '/panel', icon: <DashboardIcon />, visible: hasPermission('panel:ver') },
+    {
+      label: 'Infracciones',
+      to: '/infracciones',
+      icon: <ReceiptLongIcon />,
+      visible: hasPermission('infraccion:ver') || hasPermission('infraccion:crear'),
+    },
+    { label: 'Pagos / Caja', to: '/pagos', icon: <PaymentsIcon />, visible: hasPermission('pago:ver') },
+    { label: 'Vehículos', to: '/vehiculos', icon: <DirectionsCarIcon />, visible: hasPermission('vehiculo:ver') },
+    { label: 'Tipos de Multas', to: '/tipos-falta', icon: <GavelIcon />, visible: hasPermission('faltas:gestionar') },
+    { label: 'Reportes', to: '/reportes', icon: <AssessmentIcon />, visible: hasPermission('deuda:consultar') },
+    { label: 'Usuarios', to: '/usuarios', icon: <ManageAccountsIcon />, visible: hasPermission('usuarios:gestionar') },
+    { label: 'Perfiles y Permisos', to: '/perfiles', icon: <AdminPanelSettingsIcon />, visible: hasPermission('perfiles:gestionar') },
+  ];
 
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
   };
 
-  const visibleItems = NAV_ITEMS.filter((item) => hasPermission(item.permiso));
+  const handleIrHome = () => {
+    navigate(rutaBase);
+  };
+
+  const visibleItems = navItems.filter((item) => item.visible);
+  const estaEnHome = location.pathname === rutaBase;
 
   return (
     <Box sx={{ display: 'flex' }}>
@@ -50,13 +78,19 @@ export default function Layout() {
 
       <AppBar position="fixed" sx={{ width: `calc(100% - ${DRAWER_WIDTH}px)`, ml: `${DRAWER_WIDTH}px` }}>
         <Toolbar>
-          <Typography variant="h6" noWrap sx={{ flexGrow: 1 }}>
-            Gestión de Infracciones
-          </Typography>
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="h6" noWrap onClick={handleIrHome} sx={{ display: 'inline-block', cursor: 'pointer', '&:hover': { opacity: 0.9 } }}>
+              Gestión de Infracciones
+            </Typography>
+          </Box>
 
-          <Typography variant="body2" sx={{ mr: 2 }}>
+          <Typography variant="body2" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
             {user?.nombre}
           </Typography>
+
+          <Button color="inherit" startIcon={<HomeIcon />} onClick={handleIrHome} disabled={estaEnHome} sx={{ mr: 1 }}>
+            Home
+          </Button>
 
           <Button color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout}>
             Salir
@@ -74,7 +108,7 @@ export default function Layout() {
         open
       >
         <Toolbar>
-          <Typography variant="subtitle1" noWrap sx={{ fontWeight: 'bold' }}>
+          <Typography variant="subtitle1" noWrap onClick={handleIrHome} sx={{ fontWeight: 'bold', cursor: 'pointer' }}>
             Tránsito Municipal
           </Typography>
         </Toolbar>

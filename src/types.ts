@@ -159,7 +159,11 @@ export interface ITipoFalta {
   _id: string;
   codigo: string;
   descripcion: string;
+  montoTarifario: number;
+  activo: boolean;
 }
+
+export type INuevoTipoFalta = Omit<ITipoFalta, '_id'>;
 
 export interface IInfraccion {
   _id: string;

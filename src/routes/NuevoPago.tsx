@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, Stack, Typography } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Box } from '@mui/material';
 import type { IInfraccion } from '../types';
 import { registrarPago, type IPayloadRegistrarPago } from '../services/pagos';
 import { SelectorActasCobro } from '../components/pagos/SelectorActasCobro';
 import { FormularioCobroOnline } from '../components/pagos/FormularioCobroOnline';
 import { MensajeError } from '../utils/errorHandler';
+import { EncabezadoPagina } from '../components/common/EncabezadoPagina';
 
 export function NuevoPago() {
   const [actasDisponibles, setActasDisponibles] = useState<IInfraccion[]>([]);
@@ -41,12 +41,7 @@ export function NuevoPago() {
 
   return (
     <Box>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 3 }}>
-        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/pagos')}>
-          Volver a Pagos
-        </Button>
-        <Typography variant="h4">Registrar Cobro Online</Typography>
-      </Stack>
+      <EncabezadoPagina titulo="Registrar Cobro Online" subtitulo="Seleccioná las actas impagas y completá el medio de pago." volverA="/pagos" textoVolver="Volver a Pagos" />
 
       <SelectorActasCobro actasDisponibles={actasDisponibles} seleccionadasIds={seleccionadasIds} onCargarActas={handleCargarActas} onToggleActa={handleToggleActa} />
 

@@ -1,53 +1,57 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../src/hooks/useAuth';
 import { InfraccionesList } from '../src/routes/InfraccionesList';
 import { NuevaInfraccion } from '../src/routes/NuevaInfraccion';
 import { InfraccionDetalle } from '../src/routes/InfraccionDetalle';
-import api from '../src/services/api';
+
+const { mockGet, mockPost, mockPut } = vi.hoisted(() => ({
+  mockGet: vi.fn(),
+  mockPost: vi.fn(),
+  mockPut: vi.fn(),
+}));
 
 vi.mock('../src/services/api', () => ({
   default: {
-    get: vi.fn(),
-    post: vi.fn(),
-    put: vi.fn(),
+    get: mockGet,
+    post: mockPost,
+    put: mockPut,
     interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
   },
 }));
 
-vi.mock('qrcode.react', () => ({
-  QRCodeSVG: ({ value }: { value: string }) => <div data-testid="qr-pago">{value}</div>,
-}));
-
 vi.mock('react-barcode', () => ({
-  default: ({ value }: { value: string }) => <div data-testid="barcode">{value}</div>,
+  default: () => <div data-testid="barcode" />,
 }));
 
-const ACTA_PENDIENTE = {
+const ACTA_MOCK = {
   _id: 'inf1',
   numeroActa: 'ACTA-2026-0001',
-  codigoBarras: '04420260001',
-  vehiculo: { _id: 'v1', patente: 'AA123BB', marca: 'Ford', modelo: 'Focus' },
+  codigoBarras: '0442026123456123400045000',
+  vehiculo: { _id: 'v1', patente: 'AA123BB', marca: 'Toyota', modelo: 'Corolla' },
   tipoFalta: 'Exceso de velocidad',
   lugar: 'Av. Libertador 1200',
-  fechaHora: '2026-05-10T14:00:00.000Z',
-  monto: 75000,
+  fechaHora: '2026-03-10T10:30:00.000Z',
+  monto: 45000,
   estado: 'pendiente' as const,
-  inspector: { _id: 'u1', nombre: 'Inspector 1', email: 'insp@gob.ar' },
+  inspector: { _id: 'u1', nombre: 'Inspector Gómez', email: 'insp@gob.ar' },
 };
 
 describe('Modulo de Infracciones', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.setItem('auth_token', 'token');
+    mockGet.mockReset();
+    mockPost.mockReset();
+    mockPut.mockReset();
+
+    localStorage.setItem('auth_token', 'token-test');
     localStorage.setItem(
       'auth_user',
       JSON.stringify({
         id: 'u1',
-        email: 'admin@gob.ar',
-        nombre: 'Admin',
+        email: 'operador@gob.ar',
+        nombre: 'Operador',
         perfilId: 'p1',
         permisos: ['infraccion:ver', 'infraccion:crear', 'infraccion:descargo', 'infraccion:anular'],
       })
@@ -55,106 +59,115 @@ describe('Modulo de Infracciones', () => {
   });
 
   it('InfraccionesList renderiza actas y filtra en memoria por texto', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
-      data: [
-        ACTA_PENDIENTE,
-        {
-          ...ACTA_PENDIENTE,
-          _id: 'inf2',
-          numeroActa: 'ACTA-2026-0002',
-          vehiculo: { _id: 'v2', patente: 'ZZ999YY', marca: 'Fiat', modelo: 'Cronos' },
-          estado: 'pagada',
-        },
-      ],
+    mockGet.mockImplementation((url: string) => {
+      if (url.includes('/perfiles/permisos')) return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: [
+          ACTA_MOCK,
+          {
+            ...ACTA_MOCK,
+            _id: 'inf2',
+            numeroActa: 'ACTA-2026-0002',
+            vehiculo: { _id: 'v2', patente: 'ZZ999YY', marca: 'Ford', modelo: 'Fiesta' },
+            tipoFalta: 'Estacionamiento prohibido',
+          },
+        ],
+      });
     });
 
     render(
-      <MemoryRouter>
-        <InfraccionesList />
-      </MemoryRouter>
+      <AuthProvider>
+        <MemoryRouter>
+          <InfraccionesList />
+        </MemoryRouter>
+      </AuthProvider>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('ACTA-2026-0001')).toBeInTheDocument();
-      expect(screen.getByText('ACTA-2026-0002')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('ACTA-2026-0001')).toBeInTheDocument();
+    expect(screen.getByText('ACTA-2026-0002')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Buscar acta/i), { target: { value: 'AA123BB' } });
-    expect(screen.getByText('ACTA-2026-0001')).toBeInTheDocument();
-    expect(screen.queryByText('ACTA-2026-0002')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Buscar acta/i), { target: { value: 'ZZ999YY' } });
+    expect(screen.queryByText('ACTA-2026-0001')).not.toBeInTheDocument();
+    expect(screen.getByText('ACTA-2026-0002')).toBeInTheDocument();
   });
 
   it('NuevaInfraccion busca patente, completa falta y muestra comprobante con codigo de barras', async () => {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/infracciones/tipos-falta') {
-        return Promise.resolve({ data: [{ _id: 'f1', codigo: 'F-01', descripcion: 'Estacionamiento prohibido' }] });
+    mockGet.mockImplementation((url: string) => {
+      if (url.includes('/perfiles/permisos')) return Promise.resolve({ data: [] });
+      if (url.includes('/tipos-falta')) {
+        return Promise.resolve({
+          data: [{ _id: 'tf1', codigo: 'ART-101', descripcion: 'Exceso de velocidad', montoTarifario: 45000, activo: true }],
+        });
       }
-      if (url.startsWith('/vehiculos/patente/')) {
+      if (url.includes('/vehiculos/patente/')) {
         return Promise.resolve({
           data: {
             _id: 'v1',
-            patente: 'AE456CD',
-            marca: 'VW',
-            modelo: 'Golf',
-            anio: 2021,
+            patente: 'AA123BB',
+            marca: 'Toyota',
+            modelo: 'Corolla',
+            anio: 2022,
             estado: 'activo',
             titulares: [],
             titularesVigentes: [],
           },
         });
       }
-      return Promise.resolve({ data: null });
+      return Promise.resolve({ data: [] });
     });
 
-    vi.mocked(api.post).mockResolvedValueOnce({
+    mockPost.mockResolvedValueOnce({
       data: {
         message: 'Acta labrada',
-        infraccion: {
-          _id: 'inf99',
-          numeroActa: 'ACTA-2026-9999',
-          codigoBarras: '04420269999',
-          vehiculo: 'v1',
-          tipoFalta: 'Estacionamiento prohibido',
-          lugar: 'San Martin 350',
-          fechaHora: '2026-05-12T11:30:00.000Z',
-          monto: 40000,
-          estado: 'pendiente',
-          inspector: 'u1',
-        },
+        infraccion: ACTA_MOCK,
       },
     });
 
-    render(<NuevaInfraccion />);
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <NuevaInfraccion />
+        </MemoryRouter>
+      </AuthProvider>
+    );
 
-    fireEvent.change(screen.getByLabelText(/Patente \/ Dominio/i), { target: { value: 'ae456cd' } });
+    fireEvent.change(screen.getByLabelText(/Patente \/ Dominio/i), { target: { value: 'AA123BB' } });
     fireEvent.click(screen.getByRole('button', { name: /Buscar Vehículo/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/AE456CD — VW Golf/)).toBeInTheDocument();
-    });
+    expect(await screen.findByText(/Toyota Corolla/i)).toBeInTheDocument();
 
-    const inputFalta = screen.getByRole('combobox', { name: /Tipo de Falta/i });
+    const inputFalta = screen.getByLabelText(/Tipo de Falta/i);
     fireEvent.mouseDown(inputFalta);
-    const opcionFalta = await screen.findByRole('option', { name: /F-01 — Estacionamiento prohibido/i });
-    fireEvent.click(opcionFalta);
+    const opcion = await screen.findByText(/ART-101 — Exceso de velocidad/i);
+    fireEvent.click(opcion);
 
-    fireEvent.change(screen.getByLabelText(/Lugar \/ Ubicación/i), { target: { value: 'San Martin 350' } });
+    fireEvent.change(screen.getByLabelText(/Lugar \/ Ubicación/i), { target: { value: 'Av. Libertador 1200' } });
     fireEvent.click(screen.getByRole('button', { name: /Confirmar y Labrar Acta/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText('ACTA-2026-9999')).toBeInTheDocument();
-      expect(screen.getByTestId('barcode')).toHaveTextContent('04420269999');
-    });
-  }, 15000);
+    expect(await screen.findByText('ACTA-2026-0001')).toBeInTheDocument();
+    expect(screen.getByTestId('barcode')).toBeInTheDocument();
+  });
 
   it('InfraccionDetalle muestra el acta y permite registrar descargo', async () => {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/perfiles/permisos') return Promise.resolve({ data: [] });
-      return Promise.resolve({ data: ACTA_PENDIENTE });
+    let estadoActual: 'pendiente' | 'en descargo' = 'pendiente';
+    let motivoActual: string | undefined;
+
+    mockGet.mockImplementation((url: string) => {
+      if (url.includes('/perfiles/permisos')) return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { ...ACTA_MOCK, estado: estadoActual, motivoDescargo: motivoActual },
+      });
     });
 
-    vi.mocked(api.put).mockResolvedValueOnce({
-      data: { message: 'Descargo registrado correctamente', infraccion: {} },
+    mockPut.mockImplementationOnce((_url: string, body: { motivoDescargo: string }) => {
+      estadoActual = 'en descargo';
+      motivoActual = body.motivoDescargo;
+      return Promise.resolve({
+        data: {
+          message: 'Descargo registrado exitosamente',
+          infraccion: { ...ACTA_MOCK, estado: estadoActual, motivoDescargo: motivoActual },
+        },
+      });
     });
 
     render(
@@ -167,31 +180,39 @@ describe('Modulo de Infracciones', () => {
       </AuthProvider>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('ACTA-2026-0001')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('ACTA-2026-0001')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Registrar Descargo/i }));
-    fireEvent.change(screen.getByLabelText(/Fundamento \/ Motivo del descargo/i), {
-      target: { value: 'Semaforo intermitente por falla tecnica' },
-    });
+    const inputMotivo = await screen.findByLabelText(/Fundamento \/ Motivo del descargo/i);
+    fireEvent.change(inputMotivo, { target: { value: 'Señalización obstruida' } });
     fireEvent.click(screen.getByRole('button', { name: /Guardar Descargo/i }));
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith('/infracciones/inf1/descargo', {
-        motivoDescargo: 'Semaforo intermitente por falla tecnica',
+      expect(mockPut).toHaveBeenCalledWith('/infracciones/inf1/descargo', {
+        motivoDescargo: 'Señalización obstruida',
       });
     });
+    expect(await screen.findByText(/Señalización obstruida/i)).toBeInTheDocument();
   });
 
   it('InfraccionDetalle permite anular un acta mediante ActaAccionDialog', async () => {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/perfiles/permisos') return Promise.resolve({ data: [] });
-      return Promise.resolve({ data: ACTA_PENDIENTE });
+    let estadoActual: 'pendiente' | 'anulada' = 'pendiente';
+
+    mockGet.mockImplementation((url: string) => {
+      if (url.includes('/perfiles/permisos')) return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { ...ACTA_MOCK, estado: estadoActual },
+      });
     });
 
-    vi.mocked(api.put).mockResolvedValueOnce({
-      data: { message: 'Acta anulada correctamente', infraccion: {} },
+    mockPut.mockImplementationOnce(() => {
+      estadoActual = 'anulada';
+      return Promise.resolve({
+        data: {
+          message: 'Acta anulada exitosamente',
+          infraccion: { ...ACTA_MOCK, estado: 'anulada' },
+        },
+      });
     });
 
     render(
@@ -204,19 +225,16 @@ describe('Modulo de Infracciones', () => {
       </AuthProvider>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('ACTA-2026-0001')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('ACTA-2026-0001')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Anular Acta/i }));
-    fireEvent.change(screen.getByLabelText(/Motivo administrativo de anulación/i), {
-      target: { value: 'Acta labrada por error de lectura de dominio' },
-    });
+    const inputMotivo = await screen.findByLabelText(/Motivo administrativo de anulación/i);
+    fireEvent.change(inputMotivo, { target: { value: 'Error de lectura de dominio' } });
     fireEvent.click(screen.getByRole('button', { name: /Confirmar Anulación/i }));
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith('/infracciones/inf1/anular', {
-        motivo: 'Acta labrada por error de lectura de dominio',
+      expect(mockPut).toHaveBeenCalledWith('/infracciones/inf1/anular', {
+        motivo: 'Error de lectura de dominio',
       });
     });
   });

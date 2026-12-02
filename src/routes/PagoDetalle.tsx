@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { useFetch } from '../hooks/useFetch';
@@ -15,7 +14,6 @@ import { MensajeError } from '../utils/errorHandler';
 
 export function PagoDetalle() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const comprobanteRef = useRef<HTMLDivElement>(null);
 
@@ -61,10 +59,6 @@ export function PagoDetalle() {
   return (
     <Box>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/pagos')}>
-          Volver a Pagos
-        </Button>
-
         <Stack direction="row" spacing={1.5}>
           <Button variant="outlined" startIcon={<PictureAsPdfIcon />} onClick={handleDescargarPdf}>
             Descargar Recibo PDF

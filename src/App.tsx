@@ -19,6 +19,7 @@ import { UsuariosList } from './routes/UsuariosList';
 import { PagosList } from './routes/PagosList';
 import { NuevoPago } from './routes/NuevoPago';
 import { PagoDetalle } from './routes/PagoDetalle';
+import { TiposFaltaList } from './routes/TiposFaltaList';
 
 const Placeholder = ({ title }: { title: string }) => (
   <Box>
@@ -43,23 +44,26 @@ export default function App() {
               <Route element={<Layout />}>
                 <Route path="/" element={<HomeRedirect />} />
 
-                {/* 1, 2 y 3. Panel de Control y consultas de deuda */}
+                {/* 1, 2 y 3. Panel de Control, Reportes y Nomenclador */}
                 <Route element={<RequirePermission permiso="panel:ver" />}>
                   <Route path="/panel" element={<Panel />} />
                 </Route>
                 <Route element={<RequirePermission permiso="deuda:consultar" />}>
                   <Route path="/reportes" element={<Reporte />} />
                 </Route>
-
-                {/* 4 y 5. Listado y Detalle de Infracciones */}
-                <Route element={<RequirePermission permiso="infraccion:ver" />}>
-                  <Route path="/infracciones" element={<InfraccionesList />} />
-                  <Route path="/infracciones/:id" element={<InfraccionDetalle />} />
+                <Route element={<RequirePermission permiso="faltas:gestionar" />}>
+                  <Route path="/tipos-falta" element={<TiposFaltaList />} />
                 </Route>
 
-                {/* 6. Labrar Acta */}
+                {/* 4, 5 y 6. Infracciones: listado, detalle y labrado */}
+                <Route path="/infracciones" element={<InfraccionesList />} />
+
                 <Route element={<RequirePermission permiso="infraccion:crear" />}>
                   <Route path="/infracciones/nueva" element={<NuevaInfraccion />} />
+                </Route>
+
+                <Route element={<RequirePermission permiso="infraccion:ver" />}>
+                  <Route path="/infracciones/:id" element={<InfraccionDetalle />} />
                 </Route>
 
                 {/* 7 y 8. Pagos / Caja */}
@@ -75,12 +79,15 @@ export default function App() {
                 <Route element={<RequirePermission permiso="titular:ver" />}>
                   <Route path="/titulares" element={<Placeholder title="Titulares y Vehículos" />} />
                 </Route>
+                <Route element={<RequirePermission permiso="vehiculo:ver" />}>
+                  <Route path="/vehiculos" element={<VehiculosList />} />
+                  <Route path="/vehiculos/:id" element={<VehiculoDetalle />} />
+                </Route>
 
                 {/* 10 y 11. Usuarios y Perfiles */}
                 <Route element={<RequirePermission permiso="usuarios:gestionar" />}>
                   <Route path="/usuarios" element={<UsuariosList />} />
                 </Route>
-
                 <Route element={<RequirePermission permiso="perfiles:gestionar" />}>
                   <Route path="/perfiles" element={<PerfilesList />} />
                 </Route>
@@ -88,11 +95,6 @@ export default function App() {
                 {/* Sin acceso y 404 */}
                 <Route path="/sin-acceso" element={<Placeholder title="403 - Sin permisos" />} />
                 <Route path="*" element={<Placeholder title="404 - Página no encontrada" />} />
-
-                <Route element={<RequirePermission permiso="vehiculo:ver" />}>
-                  <Route path="/vehiculos" element={<VehiculosList />} />
-                  <Route path="/vehiculos/:id" element={<VehiculoDetalle />} />
-                </Route>
               </Route>
             </Route>
           </Routes>

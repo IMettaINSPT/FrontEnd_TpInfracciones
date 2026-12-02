@@ -48,9 +48,9 @@ export function SelectorActasCobro({ actasDisponibles, seleccionadasIds, onCarga
 
   return (
     <Paper sx={{ p: 3, mb: 3 }}>
-      <Typography variant="h6" gutterBottom>
+      <Typography variant="subtitle2" gutterBottom>
         {' '}
-        1. Seleccionar Actas Impagas a Abonar{' '}
+         Seleccionar Actas a Abonar{' '}
       </Typography>
       <Box component="form" onSubmit={handleBuscar} sx={{ display: 'flex', gap: 1, mb: 2 }}>
         <TextField size="small" fullWidth label="Buscar por Patente o N° de Acta" placeholder="Ej. AA123BB o ACTA-2026-001" value={criterio} onChange={(e) => setCriterio(e.target.value)} />

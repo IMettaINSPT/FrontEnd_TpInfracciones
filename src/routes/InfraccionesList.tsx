@@ -1,76 +1,147 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, Container, IconButton, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { useMemo, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Alert, Box, Button, Chip, CircularProgress, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
-import ClearIcon from '@mui/icons-material/Clear';
-import FilterAltOffIcon from '@mui/icons-material/FilterAltOff';
-import type { IInfraccionPopulada, InfraccionEstado } from '../types';
-import { listarInfracciones } from '../services/infracciones';
+import { useAuth } from '../hooks/useAuth';
 import { useFetch } from '../hooks/useFetch';
+import { listarInfracciones } from '../services/infracciones';
+import type { IInfraccionPopulada, InfraccionEstado } from '../types';
+import { formatearFechaHora, formatearMoneda } from '../utils/formatters';
 import { EncabezadoPagina } from '../components/common/EncabezadoPagina';
-import { EstadoCarga } from '../components/common/EstadoCarga';
-import { InfraccionesTabla } from '../components/Infracciones/InfraccionesTabla';
+
+const COLOR_ESTADO: Record<InfraccionEstado, 'warning' | 'info' | 'success' | 'error'> = {
+  pendiente: 'warning',
+  notificada: 'info',
+  'en descargo': 'info',
+  pagada: 'success',
+  anulada: 'error',
+};
 
 export function InfraccionesList() {
   const navigate = useNavigate();
-  const [estadoFiltro, setEstadoFiltro] = useState<InfraccionEstado | ''>('');
-  const [busquedaTexto, setBusquedaTexto] = useState('');
+  const { hasPermission } = useAuth();
 
-  const { data, loading, error } = useFetch<IInfraccionPopulada[]>(() => listarInfracciones({ estado: estadoFiltro }), [estadoFiltro]);
-  const actas = data ?? [];
+  const puedeVerListado = hasPermission('infraccion:ver');
+  const puedeLabrar = hasPermission('infraccion:crear');
+
+  const { data: actas, loading, error } = useFetch<IInfraccionPopulada[]>(puedeVerListado ? () => listarInfracciones() : async () => [], []);
+  const [busqueda, setBusqueda] = useState('');
 
   const actasFiltradas = useMemo(() => {
-    const termino = busquedaTexto.trim().toLowerCase();
-    if (!termino) return actas;
-    return actas.filter(
-      (a) => a.numeroActa.toLowerCase().includes(termino) || a.tipoFalta.toLowerCase().includes(termino) || Boolean(a.vehiculo?.patente?.toLowerCase().includes(termino))
-    );
-  }, [actas, busquedaTexto]);
+    const lista = actas ?? [];
+    const term = busqueda.trim().toLowerCase();
+    if (!term) return lista;
 
-  const handleSeleccionarActa = useCallback((id: string) => navigate(`/infracciones/${id}`), [navigate]);
-  const hayFiltrosActivos = Boolean(estadoFiltro || busquedaTexto.trim());
+    return lista.filter((acta) => {
+      const patente = acta.vehiculo?.patente?.toLowerCase() ?? '';
+      return acta.numeroActa.toLowerCase().includes(term) || patente.includes(term) || acta.tipoFalta.toLowerCase().includes(term);
+    });
+  }, [actas, busqueda]);
+
+  // Si no tiene permiso para ver el listado pero sí para labrar actas, redirige directo al alta
+  if (!puedeVerListado && puedeLabrar) {
+    return <Navigate to="/infracciones/nueva" replace />;
+  }
+
+  // Si no tiene ninguno de los dos permisos, redirige a sin-acceso
+  if (!puedeVerListado && !puedeLabrar) {
+    return <Navigate to="/sin-acceso" replace />;
+  }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
-      <EncabezadoPagina titulo="Gestión de Actas de Infracción" subtitulo="Haga doble clic sobre una fila para abrir el detalle completo, gestionar descargos o anular." />
+    <Box>
+      <EncabezadoPagina
+        titulo="Gestión de Actas de Infracción"
+        subtitulo="Haga doble clic sobre una fila para abrir el detalle completo, gestionar descargos o anular."
+        accion={
+          puedeLabrar && (
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/infracciones/nueva')} sx={{ whiteSpace: 'nowrap' }}>
+              Labrar Acta
+            </Button>
+          )
+        }
+      />
 
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-          <TextField
-            size="small"
-            fullWidth
-            label="Buscar acta"
-            placeholder="Filtrar por patente, N° de acta o tipo de falta..."
-            value={busquedaTexto}
-            onChange={(e) => setBusquedaTexto(e.target.value)}
-            slotProps={{
-              input: {
-                startAdornment: <SearchIcon color="action" sx={{ mr: 1 }} />,
-                endAdornment: busquedaTexto ? <IconButton size="small" aria-label="Limpiar búsqueda" onClick={() => setBusquedaTexto('')}><ClearIcon fontSize="small" /></IconButton> : null,
-              },
-            }}
-            sx={{ flex: 1 }}
-          />
-          <TextField select size="small" label="Estado" value={estadoFiltro} onChange={(e) => setEstadoFiltro(e.target.value as InfraccionEstado | '')} sx={{ minWidth: { xs: '100%', sm: 200 } }}>
-            <MenuItem value="">Todos los estados</MenuItem>
-            <MenuItem value="pendiente">Pendiente</MenuItem>
-            <MenuItem value="notificada">Notificada</MenuItem>
-            <MenuItem value="en descargo">En descargo</MenuItem>
-            <MenuItem value="pagada">Pagada</MenuItem>
-            <MenuItem value="anulada">Anulada</MenuItem>
-          </TextField>
-          {hayFiltrosActivos && (
-            <Button variant="text" color="secondary" startIcon={<FilterAltOffIcon />} onClick={() => { setEstadoFiltro(''); setBusquedaTexto(''); }} sx={{ whiteSpace: 'nowrap' }}>
-              Limpiar
-            </Button>
-          )}
-        </Stack>
-        {!loading && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>Mostrando {actasFiltradas.length} de {actas.length} acta(s)</Typography>}
+        <TextField
+          size="small"
+          fullWidth
+          label="Buscar acta"
+          placeholder="Filtrar por patente, N° de acta o tipo de falta..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon color="action" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+          Mostrando {actasFiltradas.length} de {(actas ?? []).length} acta(s)
+        </Typography>
       </Paper>
 
-      <EstadoCarga loading={loading} error={error}>
-        <InfraccionesTabla actas={actasFiltradas} onSeleccionarActa={handleSeleccionarActa} />
-      </EstadoCarga>
-    </Container>
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      {loading ? (
+        <Paper variant="outlined" sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+          <CircularProgress />
+        </Paper>
+      ) : (
+        <TableContainer component={Paper} variant="outlined">
+          <Table sx={{ minWidth: 750 }}>
+            <TableHead>
+              <TableRow sx={{ bgcolor: 'grey.50' }}>
+                <TableCell sx={{ fontWeight: 700 }}>N° Acta</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Patente</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Falta Constatada</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Fecha y Hora</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  Monto
+                </TableCell>
+                <TableCell align="center" sx={{ fontWeight: 700 }}>
+                  Estado
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {actasFiltradas.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                    No se encontraron actas de infracción para mostrar.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                actasFiltradas.map((acta) => (
+                  <TableRow key={acta._id} hover onDoubleClick={() => navigate(`/infracciones/${acta._id}`)} sx={{ cursor: 'pointer' }}>
+                    <TableCell sx={{ fontWeight: 700 }}>{acta.numeroActa}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>{acta.vehiculo?.patente ?? '-'}</TableCell>
+                    <TableCell>{acta.tipoFalta}</TableCell>
+                    <TableCell>{formatearFechaHora(acta.fechaHora)}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>
+                      {formatearMoneda(acta.monto)}
+                    </TableCell>
+                    <TableCell align="center">
+                      <Chip size="small" label={acta.estado.toUpperCase()} color={COLOR_ESTADO[acta.estado] ?? 'default'} />
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+    </Box>
   );
 }
+
+export default InfraccionesList;

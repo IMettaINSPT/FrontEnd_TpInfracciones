@@ -9,6 +9,7 @@ import type { IInfraccion, IPago } from '../types';
 import { PagoFiltrosBar } from '../components/pagos/PagoFiltrosBar';
 import { PagosTabla } from '../components/pagos/PagosTabla';
 import { formatearMoneda } from '../utils/formatters';
+import { EncabezadoPagina } from '../components/common/EncabezadoPagina';
 
 const FILTROS_INICIALES: IFiltrosPagos = {
   comprobante: '',
@@ -52,33 +53,30 @@ export function PagosList() {
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{
-          justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          mb: 3,
-        }}
+      <EncabezadoPagina
+  titulo="Gestión de Pagos y Caja"
+  subtitulo={
+    <>
+      Historial de comprobantes emitidos • Subtotal:{' '}
+      <Box component="span" sx={{ fontWeight: 700, color: 'success.main' }}>
+        {formatearMoneda(totalPeriodo)}
+      </Box>
+    </>
+  }
+  accion={
+    hasPermission('pago:crear') && (
+      <Button
+        variant="contained"
+        size="medium"
+        startIcon={<PointOfSaleIcon />}
+        onClick={() => navigate('/pagos/nuevo')}
+        sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
       >
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-            Gestión de Pagos y Caja
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Historial de comprobantes emitidos • Recaudación filtrada:{' '}
-            <Box component="span" sx={{ fontWeight: 700, color: 'success.main' }}>
-              {formatearMoneda(totalPeriodo)}
-            </Box>
-          </Typography>
-        </Box>
-
-        {hasPermission('pago:crear') && (
-          <Button variant="contained" size="medium" startIcon={<PointOfSaleIcon />} onClick={() => navigate('/pagos/nuevo')} sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-            Registrar Cobro
-          </Button>
-        )}
-      </Stack>
+        Registrar Cobro
+      </Button>
+    )
+  }
+/>
 
       <PagoFiltrosBar filtros={filtros} onChange={setFiltros} onLimpiar={() => setFiltros(FILTROS_INICIALES)} />
 

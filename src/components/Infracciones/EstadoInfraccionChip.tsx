@@ -1,10 +1,11 @@
 import { Chip } from '@mui/material';
 import type { InfraccionEstado } from '../../types';
 
-interface EstadoInfraccionChipProps {estado: InfraccionEstado;}
+interface EstadoInfraccionChipProps {
+  estado?: InfraccionEstado;
+}
 
-const COLOR_POR_ESTADO: Record< InfraccionEstado,'warning' | 'info' | 'success' | 'secondary' | 'error'> = 
-{
+const COLOR_POR_ESTADO: Record<InfraccionEstado, 'warning' | 'info' | 'success' | 'secondary' | 'error'> = {
   pendiente: 'warning',
   notificada: 'info',
   pagada: 'success',
@@ -13,13 +14,6 @@ const COLOR_POR_ESTADO: Record< InfraccionEstado,'warning' | 'info' | 'success' 
 };
 
 export function EstadoInfraccionChip({ estado }: EstadoInfraccionChipProps) {
-  return (
-    <Chip
-      size="small"
-      label={estado.toUpperCase()}
-      color={COLOR_POR_ESTADO[estado] || 'default'}
-      variant="outlined"
-      sx={{ fontWeight: 600 }}
-    />
-  );
+  const estadoSeguro = estado ?? 'pendiente';
+  return <Chip size="small" label={estadoSeguro.toUpperCase()} color={COLOR_POR_ESTADO[estadoSeguro] || 'default'} variant="outlined" sx={{ fontWeight: 600 }} />;
 }

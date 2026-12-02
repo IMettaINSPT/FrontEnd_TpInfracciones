@@ -3,25 +3,27 @@ import { Box, Stack, Typography } from '@mui/material';
 
 interface EncabezadoPaginaProps {
   titulo: string;
-  subtitulo?: string;
+  subtitulo?: ReactNode;
   accion?: ReactNode;
 }
 
-//Unifica el encabezado h4 + subtítulo + slot opcional de acción derecha
-export function EncabezadoPagina({ titulo, subtitulo, accion }: EncabezadoPaginaProps) {
+export function EncabezadoPagina({ titulo, subtitulo, accion}: EncabezadoPaginaProps) {
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 3 }}>
-      <Box>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          {titulo}
-        </Typography>
-        {subtitulo && (
-          <Typography variant="body2" color="text.secondary">
-            {subtitulo}
+    <Box sx={{ mb: 3 }}>
+     
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}>
+        <Box>
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: subtitulo ? 0.5 : 0 }}>
+            {titulo}
           </Typography>
-        )}
-      </Box>
-      {accion}
-    </Stack>
+          {subtitulo && (
+            <Typography variant="subtitle1" color="text.secondary" component="div">
+              {subtitulo}
+            </Typography>
+          )}
+        </Box>
+        {accion}
+      </Stack>
+    </Box>
   );
 }

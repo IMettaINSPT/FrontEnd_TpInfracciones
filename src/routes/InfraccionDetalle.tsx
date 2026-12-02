@@ -6,13 +6,13 @@ import { useAuth } from '../hooks/useAuth';
 import { useInfraccionDetalle } from '../hooks/useInfraccionDetalle';
 import { ActaDetalleCard } from '../components/Infracciones/ActaDetalleCard';
 import { ActaAccionDialog } from '../components/Infracciones/ActaAccionDialog';
+import { EncabezadoPagina } from '../components/common/EncabezadoPagina';
 
 export function InfraccionDetalle() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
-  const { acta,loading,procesando,error,setError,mensajeExito,setMensajeExito,registrarDescargo,anular
-  } = useInfraccionDetalle(id);
+  const { acta, loading, procesando, error, setError, mensajeExito, setMensajeExito, registrarDescargo, anular } = useInfraccionDetalle(id);
   const [modalActivo, setModalActivo] = useState<'descargo' | 'anular' | null>(null);
 
   if (loading) {
@@ -38,11 +38,7 @@ export function InfraccionDetalle() {
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 3 }}>
-        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/infracciones')}>
-          Volver al Listado
-        </Button>       
-      </Stack>
+      <EncabezadoPagina titulo="Detalle del Acta de Infracción" volverA="/infracciones" textoVolver="Volver al Listado" />
 
       {mensajeExito && (
         <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMensajeExito(null)}>
@@ -55,13 +51,7 @@ export function InfraccionDetalle() {
         </Alert>
       )}
 
-      <ActaDetalleCard
-        acta={acta}
-        puedeDescargo={hasPermission('infraccion:descargo')}
-        puedeAnular={hasPermission('infraccion:anular')}
-        onAbrirDescargo={() => setModalActivo('descargo')}
-        onAbrirAnular={() => setModalActivo('anular')}
-      />
+      <ActaDetalleCard acta={acta} puedeDescargo={hasPermission('infraccion:descargo')} puedeAnular={hasPermission('infraccion:anular')} onAbrirDescargo={() => setModalActivo('descargo')} onAbrirAnular={() => setModalActivo('anular')} />
 
       <ActaAccionDialog
         open={modalActivo === 'descargo'}
